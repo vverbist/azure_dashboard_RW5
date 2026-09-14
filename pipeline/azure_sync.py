@@ -6,13 +6,18 @@ from __future__ import annotations
 import os
 import re
 import threading
+import io
 from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
-from azure.core.exceptions import HttpResponseError, ResourceExistsError
+from azure.core.exceptions import (
+    HttpResponseError,
+    ResourceExistsError,
+    ResourceNotFoundError,
+)
 from azure.storage.blob import BlobServiceClient, ContentSettings
 
 from config import (
@@ -127,6 +132,34 @@ def sync_market_daily_cache(*, years: set[int], logger) -> set[date]:
         f"for years {sorted(years)}"
     )
     return restored
+
+
+def read_market_daily_partitions(
+    *,
+    start_day: date,
+    end_day: date,
+) -> dict[date, pd.DataFrame]:
+    """Read canonical partitions directly from Azure without changing the cache."""
+    remote = list_market_daily_blobs(
+        years=set(range(start_day.year, end_day.year + 1))
+    )
+    container = azure_container_client()
+    result: dict[date, pd.DataFrame] = {}
+    for day in sorted(remote):
+        if not start_day <= day <= end_day:
+            continue
+        content = container.download_blob(market_daily_blob(day)).readall()
+        result[day] = pd.read_parquet(io.BytesIO(content))
+    return result
+
+
+def read_optional_parquet_blob(blob_name: str) -> pd.DataFrame | None:
+    """Read an optional parquet artifact without modifying any local cache."""
+    try:
+        content = azure_container_client().download_blob(blob_name).readall()
+    except ResourceNotFoundError:
+        return None
+    return pd.read_parquet(io.BytesIO(content))
 
 
 def upload_market_daily_file(

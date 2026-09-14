@@ -53,6 +53,32 @@ MAX_BACKFILL_LOOKBACK_DAYS = 30
 DAILY_REPAIR_LOOKBACK_DAYS = 14
 
 LOG_DIR = DATA_DIR / "logs"
+RECONCILIATION_AUDIT_DIR = DATA_DIR / "audit" / "reconciliation"
+
+# Late-data reconciliation validation. These defaults intentionally affect
+# warning severity only; a complete authoritative source correction is always
+# accepted, regardless of its size.
+RECON_DELIVERED_SCADA_ABS_MWH = float(
+    os.getenv("RECON_DELIVERED_SCADA_ABS_MWH", "0.5")
+)
+RECON_DELIVERED_SCADA_RELATIVE_FRACTION = float(
+    os.getenv("RECON_DELIVERED_SCADA_RELATIVE_FRACTION", "0.05")
+)
+RECON_DELIVERED_SCADA_RELATIVE_FLOOR_MWH = float(
+    os.getenv("RECON_DELIVERED_SCADA_RELATIVE_FLOOR_MWH", "10.0")
+)
+RECON_ZERO_VOLUME_TOLERANCE_MWH = float(
+    os.getenv("RECON_ZERO_VOLUME_TOLERANCE_MWH", "0.000001")
+)
+RECON_MEANINGFUL_SCADA_INTERVAL_MWH = float(
+    os.getenv("RECON_MEANINGFUL_SCADA_INTERVAL_MWH", "0.05")
+)
+RECON_ZERO_RUN_INTERVALS = int(os.getenv("RECON_ZERO_RUN_INTERVALS", "4"))
+# Imbalance prices are native 15-minute values. Short repeated runs can be
+# perfectly normal; only unusually long (default eight-hour) runs are warned.
+RECON_IMBALANCE_FLAT_RUN_INTERVALS = int(
+    os.getenv("RECON_IMBALANCE_FLAT_RUN_INTERVALS", "32")
+)
 
 HTTP_MAX_RETRIES = 3
 HTTP_RETRY_BACKOFF_SECONDS = 5

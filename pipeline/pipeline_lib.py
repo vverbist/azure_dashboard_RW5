@@ -10,6 +10,7 @@ for the entry points that actually run it.
 
 import io
 import logging
+import os
 import re
 import time
 import warnings
@@ -57,6 +58,28 @@ _SECURITY_TOKEN_PATTERN = re.compile(
     r"(securityToken=)[^&\s]+",
     flags=re.IGNORECASE,
 )
+
+
+def atomic_write_parquet(frame: pd.DataFrame, destination: Path) -> None:
+    """Write a parquet file by replacing it only after serialization succeeds."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f".{destination.name}.tmp")
+    try:
+        frame.to_parquet(temporary, index=False)
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def atomic_write_csv(frame: pd.DataFrame, destination: Path) -> None:
+    """Write a CSV file by replacing it only after serialization succeeds."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f".{destination.name}.tmp")
+    try:
+        frame.to_csv(temporary, index=False)
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def exception_summary(exc: BaseException) -> str:
@@ -387,7 +410,7 @@ def fetch_eview_delivered_utc_15min(from_date, to_date):
 # ENTSO-E PRICES
 # ============================================================
 
-def fetch_entsoe_prices_utc_15min(country_code, start_utc, end_utc):
+def fetch_entsoe_day_ahead_prices_utc_15min(country_code, start_utc, end_utc):
     client = EntsoePandasClient(api_key=ENTSOE_TOKEN)
 
     try:
@@ -411,6 +434,12 @@ def fetch_entsoe_prices_utc_15min(country_code, start_utc, end_utc):
         .reset_index()
         .rename(columns={"index": "timestamp_utc"})
     )
+
+    return da_15
+
+
+def fetch_entsoe_imbalance_prices_utc_15min(country_code, start_utc, end_utc):
+    client = EntsoePandasClient(api_key=ENTSOE_TOKEN)
 
     try:
         ib = client.query_imbalance_prices(
@@ -442,6 +471,17 @@ def fetch_entsoe_prices_utc_15min(country_code, start_utc, end_utc):
         .rename(columns={"index": "timestamp_utc"})
     )
 
+    return ib_15
+
+
+def fetch_entsoe_prices_utc_15min(country_code, start_utc, end_utc):
+    """Fetch both price families used when constructing a complete partition."""
+    da_15 = fetch_entsoe_day_ahead_prices_utc_15min(
+        country_code, start_utc, end_utc
+    )
+    ib_15 = fetch_entsoe_imbalance_prices_utc_15min(
+        country_code, start_utc, end_utc
+    )
     return da_15, ib_15
 
 
@@ -712,7 +752,7 @@ def generate_day(day: date, overwrite: bool = False) -> Path:
 
     df = generate_period(from_date, to_date)
 
-    df.to_parquet(out_file, index=False)
+    atomic_write_parquet(df, out_file)
 
     logger.info(f"Saved daily file: {out_file}")
 
@@ -749,7 +789,7 @@ def rebuild_ytd(year: int) -> Path:
 
     out_file = EXPORT_DIR / f"{year}_ytd.csv"
 
-    ytd.to_csv(out_file, index=False)
+    atomic_write_csv(ytd, out_file)
 
     logger.info(f"Saved YTD file: {out_file}")
 
@@ -773,7 +813,7 @@ def rebuild_month(year: int, month: int) -> Path:
     monthly = monthly.sort_values("timestamp_Ams")
 
     out_file = month_dir / f"{year}-{month:02d}.csv"
-    monthly.to_csv(out_file, index=False)
+    atomic_write_csv(monthly, out_file)
 
     logger.info(f"Saved monthly file: {out_file}")
 
@@ -1185,7 +1225,7 @@ def repair_nan_timestamps_for_day(
     existing = recalculate_derived_columns(existing)
     existing = existing.sort_values("timestamp_Ams")
 
-    existing.to_parquet(file, index=False)
+    atomic_write_parquet(existing, file)
 
     logger.info(f"Saved repaired daily file: {file}")
     logger.info(f"Patched cells: {patched_cells}")

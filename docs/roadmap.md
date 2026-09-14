@@ -157,14 +157,21 @@ Acceptance criteria:
 > missing partitions and preventing incomplete datasets from replacing the
 > last valid publication.
 
+> **Late-data update (2026-09-14):** A separate twice-monthly reconciliation now
+> scans a rolling 62-day Amsterdam window (or an explicit manual range), detects
+> missing whole-day partitions, validates DST-aware source grids, accepts all
+> complete E-View and imbalance-price corrections, preserves SCADA, writes a
+> cell-level audit, and rebuilds only affected monthly/YTD exports. Full-history
+> manifests and end-to-end transactional promotion remain roadmap work.
+
 ### 1.1 Detect all missing daily partitions
 
 - [ ] Scan the expected calendar range for missing daily files instead of only
       continuing after the latest existing file.
-- [ ] Include missing whole-day files in repair reporting.
+- [x] Include missing whole-day files in scheduled reconciliation reporting.
 - [ ] Make the lookback window a retry optimization, not the only integrity
       check.
-- [ ] Use Amsterdam calendar days with DST-aware expected interval counts.
+- [x] Use Amsterdam calendar days with DST-aware expected interval counts.
 
 ### 1.2 Validate before publish
 
@@ -193,13 +200,14 @@ Acceptance criteria:
 - [ ] Validate upstream schemas and fail with source-specific messages.
 - [ ] Distinguish transient errors from permanent schema or authentication
       failures when retrying.
-- [ ] Make daily market writes atomic, matching the safer SCADA write pattern.
+- [x] Make local daily market writes atomic, matching the safer SCADA write
+      pattern.
 - [ ] Add idempotency tests for generation, repair, rebuild, and upload.
 
 ### 1.4 Operational alerts
 
-- [ ] Emit a clear run summary with changed, incomplete, failed, and published
-      dates.
+- [x] Emit a clear reconciliation summary with changed, incomplete, failed, and
+      published dates.
 - [ ] Alert when publication is blocked, freshness exceeds its SLA, or gaps
       remain after repair.
 - [ ] Document recovery and rollback procedures.
@@ -486,23 +494,22 @@ Acceptance criteria:
 
 ## Recommended next implementation slice
 
-Implement a small Phase 1 vertical slice that makes publication recoverable:
+The scheduled late-data vertical slice now covers the rolling integrity scan,
+DST-aware source validation, missing-partition reconstruction, atomic local
+writes, audit reporting, and the source-failure tests. The remaining Phase 1
+priorities are:
 
-1. Scan the full expected Amsterdam calendar range for missing daily
-   partitions, including DST-aware interval counts.
-2. Build daily, monthly, and YTD artifacts in staging paths.
-3. Validate dates, interval counts, duplicate timestamps, required columns,
-   source completeness, and revenue identities before promotion.
-4. Promote only validated artifacts and preserve the previous valid export
-   after any failed or incomplete run.
-5. Publish a dataset manifest with version, run time, coverage, row count,
+1. Extend integrity scanning beyond the rolling/manual reconciliation ranges
+   when a full-history guarantee is required.
+2. Add explicit revenue-identity validation to staged aggregate exports.
+3. Preserve or roll back the prior Azure aggregate as one transaction when an
+   aggregate upload fails after a daily partition has been published.
+4. Publish a dataset manifest with version, run time, coverage, row count,
    schema version, and quality result.
-6. Add tests proving that a missing historical day is detected and a simulated
-   source failure cannot replace a valid export.
+5. Harden E-View channel selection and distinguish retryable transport failures
+   from permanent schema/authentication failures.
 
 Phase 2 caching and security work has already been completed independently.
-After this slice, harden source adapters and add operational run summaries and
-alerts before moving to Phase 3.
 
 ## Definition of done for the roadmap
 

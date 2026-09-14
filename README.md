@@ -31,6 +31,29 @@ The manual turbine SCADA update additionally uses:
 - `IDB_ORG`
 - `IDB_BUCKET`
 
+## Late-data reconciliation
+
+The daily update remains responsible for new days, missing values, and its
+normal short backfill. A separate reconciliation re-checks authoritative E-View
+delivered volumes and TenneT/ENTSO-E imbalance prices over the 62 completed
+Amsterdam calendar days ending yesterday:
+
+```bash
+reconcile_late_data.bat
+```
+
+Use `--dry-run` to report proposed corrections without writing data artifacts or
+uploading blobs. Rare older corrections can use an explicit inclusive range:
+
+```bash
+reconcile_late_data.bat --start 2026-06-01 --end 2026-06-30
+```
+
+The operating model, validation rules, audit format, and recovery steps are in
+[`docs/late_data_reconciliation.md`](docs/late_data_reconciliation.md). External
+Windows Task Scheduler setup is also summarized in
+[`docs/machine_independent_pipeline.md`](docs/machine_independent_pipeline.md).
+
 ## Manual SCADA Update
 
 Connect the turbine in eCatcher, then run:
