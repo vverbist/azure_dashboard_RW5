@@ -10,7 +10,7 @@ from .metadata import CHART_GROUPS, CURRENCY_UNIT, PRICE_UNIT, infer_unit, prett
 from .serialization import dataframe_records, to_jsonable
 
 
-DEFAULT_CHART_POINT_BUDGET = 2_000
+DEFAULT_CHART_POINT_BUDGET = 3_000
 _AUTO_RULES = (
     ("15min", 15 * 60),
     ("30min", 30 * 60),
