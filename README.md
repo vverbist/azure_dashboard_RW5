@@ -1,8 +1,42 @@
 # RW5 Revenue Dashboard
 
-FastAPI backend plus a buildless static JS frontend: `api/main.py` serves `frontend/`.
+Dashboard for RW5 turbine production, market revenues, imbalance settlement,
+and SCADA diagnostics. A FastAPI backend serves a buildless JavaScript frontend
+and reads published datasets from Azure Blob Storage.
 
-The shared calculation and data-preparation code lives in `app_core/`.
+The production pipeline retrieves source data and publishes daily, monthly,
+and year-to-date datasets. Shared calculations live in `app_core/`; standalone
+research and incident investigations live in `studies/`.
+
+## Quick start
+
+Use Python 3.12 (pinned in `.python-version`) and `uv`. Run these commands from
+the repository root:
+
+```powershell
+uv sync
+```
+
+For a new checkout, copy `.env.example` to `.env` and fill in the credentials
+needed for your workflow. Keep an existing `.env` when updating a checkout.
+The dashboard needs Azure Blob Storage access to load datasets.
+
+Start the dashboard:
+
+```powershell
+.\start_webapp.bat
+```
+
+Or run it directly:
+
+```powershell
+uv run uvicorn api.main:app --reload
+```
+
+- [Dashboard](http://127.0.0.1:8000/)
+- [Interactive API documentation](http://127.0.0.1:8000/docs)
+
+The frontend needs no Node installation or build step.
 
 ## Repository layout
 
@@ -25,32 +59,34 @@ live in `pyproject.toml` and `uv.lock`; `requirements.txt` and
 See [`scripts/README.md`](scripts/README.md) for reusable utilities and
 [`studies/README.md`](studies/README.md) for research and incident scripts.
 
-## Roadmap
+## Environment variables
 
-The prioritized improvement plan, acceptance criteria, and open product
-decisions are maintained in [`docs/roadmap.md`](docs/roadmap.md).
+Store local settings in `.env`, using [`.env.example`](.env.example) as the
+template. Set hosted settings in the Azure App Service configuration.
 
-## Environment Variables
+| Workflow | Variables |
+| --- | --- |
+| Dashboard / Azure storage | `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_CONTAINER_NAME` |
+| Market data pipeline | Storage settings plus `EDMIJ_USERNAME`, `EDMIJ_PASSWORD`, `EVIEW_USERNAME`, `EVIEW_PASSWORD`, `ENTSOE_TOKEN` |
+| Manual SCADA retrieval | `IDB_URL`, `IDB_TOKEN`, `IDB_ORG`, `IDB_BUCKET`; storage settings when downloading or publishing blobs |
 
-Required when loading from Azure Blob Storage:
+The dashboard defaults `AZURE_CONTAINER_NAME` to
+`rw5data-turbine-edmij-entsoe`. The market pipeline requires it explicitly.
+Local credentials and data caches are ignored by Git.
 
-- `AZURE_STORAGE_CONNECTION_STRING`
-- `AZURE_CONTAINER_NAME` optional, defaults to `rw5data-turbine-edmij-entsoe`
+## Common tasks
 
-Pipeline-only variables remain compatible with the existing data update script:
+Windows launchers run from the project directory and use the `uv` environment:
 
-- `EDMIJ_USERNAME`
-- `EDMIJ_PASSWORD`
-- `EVIEW_USERNAME`
-- `EVIEW_PASSWORD`
-- `ENTSOE_TOKEN`
+| Task | Command | Result |
+| --- | --- | --- |
+| Start the dashboard | `.\start_webapp.bat` | Serve the dashboard and API locally |
+| Update market data | `.\update_daily_data.bat` | Fetch new data, repair recent gaps, rebuild exports, and publish to Azure |
+| Reconcile late data | `.\reconcile_late_data.bat` | Re-check the trailing 62 completed days and publish corrections |
+| Update SCADA | `.\update_scada_data.bat` | Retrieve missing SCADA, enrich market files, and publish updates; connect eCatcher first |
 
-The manual turbine SCADA update additionally uses:
-
-- `IDB_URL`
-- `IDB_TOKEN`
-- `IDB_ORG`
-- `IDB_BUCKET`
+Scheduled jobs, machine setup, and recovery are documented in
+[`docs/machine_independent_pipeline.md`](docs/machine_independent_pipeline.md).
 
 ## Late-data reconciliation
 
@@ -59,15 +95,16 @@ normal short backfill. A separate reconciliation re-checks authoritative E-View
 delivered volumes and TenneT/ENTSO-E imbalance prices over the 62 completed
 Amsterdam calendar days ending yesterday:
 
-```bash
-reconcile_late_data.bat
+```powershell
+.\reconcile_late_data.bat
 ```
 
 Use `--dry-run` to report proposed corrections without writing data artifacts or
 uploading blobs. Rare older corrections can use an explicit inclusive range:
 
-```bash
-reconcile_late_data.bat --start 2026-06-01 --end 2026-06-30
+```powershell
+.\reconcile_late_data.bat --dry-run
+.\reconcile_late_data.bat --start 2026-06-01 --end 2026-06-30
 ```
 
 The operating model, validation rules, audit format, and recovery steps are in
@@ -104,32 +141,22 @@ partitioned and published without querying InfluxDB:
 uv run python pipeline/import_scada_cache.py --source data/scada/scada_h1_2026.parquet --start 2026-01-01 --end 2026-06-30
 ```
 
-## Local Curtailment Delay Analysis
+## Research and local utilities
 
-The standalone one-minute SCADA and imbalance-revenue scripts live in
-[`studies/curtailment_delay/`](studies/curtailment_delay/README.md), with methods in
-[`docs/curtailment_delay_analysis.md`](docs/curtailment_delay_analysis.md). The workflow
-uses only local files and is not connected to the dashboard or blob-storage
-publishing workflow.
+| Area | Entry point |
+| --- | --- |
+| Curtailment timing and zero-nomination analysis | [`studies/curtailment_delay/`](studies/curtailment_delay/README.md) |
+| Wind direction and wake research | [`studies/wind_direction/`](studies/wind_direction/README.md) |
+| 27 November 2026 stoppage investigation and settlement reports | [`studies/stoppage_2026_11_27/`](studies/stoppage_2026_11_27/README.md) |
+| Shared SCADA retrieval, CSV validation, and provisional intraday snapshots | [`scripts/`](scripts/README.md) |
+| Dated production repairs | [`scripts/maintenance/`](scripts/maintenance/README.md) |
 
-## Install
+Studies run separately from the dashboard and production pipeline. Existing
+local data and output paths are preserved; see each study's README for its
+environment and inputs. Curtailment methods and Spyder instructions are in
+[`docs/curtailment_delay_analysis.md`](docs/curtailment_delay_analysis.md).
 
-```bash
-uv sync
-```
-
-## Run the FastAPI Backend and Frontend Locally
-
-```bash
-uv run uvicorn api.main:app --reload
-```
-
-Open:
-
-- Frontend: `http://127.0.0.1:8000/`
-- API docs: `http://127.0.0.1:8000/docs`
-
-## Azure Startup for FastAPI plus Frontend
+## Azure deployment
 
 ```bash
 uvicorn api.main:app --host 0.0.0.0 --port 8000
@@ -137,9 +164,14 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 
 The frontend is a buildless static app in `frontend/`. FastAPI serves `frontend/index.html` and `frontend/static/*`, so the app needs only the one Uvicorn startup command in Azure.
 
+The GitHub Actions workflow runs tests and deploys pushes to `master`; Azure's
+Oryx build installs the production requirements export. Configure Microsoft
+Entra ID / Easy Auth using [`docs/auth_setup.md`](docs/auth_setup.md).
+
 ## FastAPI Endpoints
 
 - `GET /api/datasets`
+- `GET /api/me`
 - `GET /api/dashboard` (bundled payload used by the frontend)
 - `GET /api/summary`
 - `GET /api/monthly`
@@ -147,13 +179,18 @@ The frontend is a buildless static app in `frontend/`. FastAPI serves `frontend/
 - `GET /api/greenchoice-bridge`
 - `GET /api/strike-exposure`
 - `GET /api/timeseries`
+- `GET /api/timeseries/aggregates`
 - `GET /api/anomalies`
+- `GET /api/anomalies/event-rows`
 - `GET /api/data-quality`
+- `GET /api/scada`
 - `GET /api/downloads/filtered-data`
 - `GET /api/downloads/summary-table`
 - `GET /api/downloads/variance-table`
 - `GET /api/downloads/monthly-kpi-overview`
 - `GET /api/downloads/monthly-numeric`
+- `GET /api/downloads/scada-monthly-overview`
+- `GET /api/downloads/scada-monthly-numeric`
 - `GET /api/downloads/anomalies/{anomaly_type}`
 
 Common query parameters include `dataset`, `timestamp_col`, `start_date`, `end_date`, `resampling_rule`, `greenchoice_afslag_percentage`, `greenchoice_afslag_floor`, `gvo_value`, `strike_price`, `row_count`, and `chart_group`.
@@ -173,7 +210,7 @@ Refactored calculation areas:
 
 ## Tests and Validation
 
-Run unit tests:
+Run the test suite:
 
 ```bash
 uv sync --extra test
@@ -183,6 +220,14 @@ uv run pytest
 GitHub Actions installs the lock-derived `requirements-test.txt`; Azure/Oryx
 continues to use the production-only `requirements.txt`.
 
+After changing dependencies in `pyproject.toml` and `uv.lock`, regenerate both
+exports instead of editing them by hand:
+
+```powershell
+uv export --format requirements.txt --no-hashes -o requirements.txt
+uv export --format requirements.txt --extra test --no-hashes -o requirements-test.txt
+```
+
 Run a representative CSV validation without the API:
 
 ```bash
@@ -191,11 +236,12 @@ uv run python scripts/validate_shared_calculations.py data/exports/2026_ytd.csv
 
 ## Known Limitations
 
-- The frontend is a buildless static frontend, not SvelteKit. This avoids adding a Node build chain and keeps Azure hosting to one FastAPI startup command.
 - Dataset snapshots are process-local. Running multiple Uvicorn workers gives each worker
   its own bounded cache.
+- The pipeline still uses standalone script imports. Run its entry points as
+  documented; package/import refactoring is separate from the folder cleanup.
 
-## Phase 2 runtime controls
+## Runtime controls
 
 The defaults target the current B1 Linux App Service and low concurrency:
 
@@ -211,3 +257,12 @@ parses successfully. A failed replacement remains visible as an error and does n
 the previous valid cached snapshot. Plotly's strict 2.35.2 bundle and Montserrat are
 pinned and served locally so the browser can use a same-origin Content Security Policy
 without permitting dynamic JavaScript evaluation.
+
+## Documentation
+
+- [Roadmap and open product decisions](docs/roadmap.md)
+- [Machine setup and scheduled pipeline operations](docs/machine_independent_pipeline.md)
+- [Late-data reconciliation and recovery](docs/late_data_reconciliation.md)
+- [Authentication setup](docs/auth_setup.md)
+- [SCADA data dictionary](docs/scada_data_dictionary.md)
+- [Study index](studies/README.md)
