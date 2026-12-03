@@ -4,6 +4,27 @@ FastAPI backend plus a buildless static JS frontend: `api/main.py` serves `front
 
 The shared calculation and data-preparation code lives in `app_core/`.
 
+## Repository layout
+
+| Directory | Purpose |
+| --- | --- |
+| `api/` | FastAPI startup, HTTP routes, and static-file serving |
+| `app_core/` | Shared calculations, data preparation, authentication, and storage |
+| `frontend/` | Buildless dashboard, styles, and local vendor assets |
+| `pipeline/` | Production data ingestion, reconciliation, and publishing |
+| `scripts/` | Reusable local utilities; dated production repairs live in `scripts/maintenance/` |
+| `studies/` | Standalone research and incident investigations, each with a README |
+| `docs/` | Setup, operations, data reference, and roadmap |
+| `tests/` | Automated API, calculation, pipeline, and analysis checks |
+| `data/` | Ignored local data, caches, audit records, and generated outputs |
+
+Use the root `.bat` launchers for common Windows tasks. Dependency definitions
+live in `pyproject.toml` and `uv.lock`; `requirements.txt` and
+`requirements-test.txt` are generated exports used by Azure and CI.
+
+See [`scripts/README.md`](scripts/README.md) for reusable utilities and
+[`studies/README.md`](studies/README.md) for research and incident scripts.
+
 ## Roadmap
 
 The prioritized improvement plan, acceptance criteria, and open product
@@ -85,21 +106,22 @@ uv run python pipeline/import_scada_cache.py --source data/scada/scada_h1_2026.p
 
 ## Local Curtailment Delay Analysis
 
-The standalone one-minute SCADA and imbalance-revenue workflow is documented in
-[`docs/curtailment_delay_analysis.md`](docs/curtailment_delay_analysis.md). It
+The standalone one-minute SCADA and imbalance-revenue scripts live in
+[`studies/curtailment_delay/`](studies/curtailment_delay/README.md), with methods in
+[`docs/curtailment_delay_analysis.md`](docs/curtailment_delay_analysis.md). The workflow
 uses only local files and is not connected to the dashboard or blob-storage
 publishing workflow.
 
 ## Install
 
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
 ## Run the FastAPI Backend and Frontend Locally
 
 ```bash
-uvicorn api.main:app --reload
+uv run uvicorn api.main:app --reload
 ```
 
 Open:
@@ -164,7 +186,7 @@ continues to use the production-only `requirements.txt`.
 Run a representative CSV validation without the API:
 
 ```bash
-python scripts/validate_shared_calculations.py data/exports/2026_ytd.csv
+uv run python scripts/validate_shared_calculations.py data/exports/2026_ytd.csv
 ```
 
 ## Known Limitations

@@ -10,6 +10,8 @@ __pycache__/
 .streamlit/secrets.toml
 .claude/settings.local.json
 .pytest_cache/
+.uv-cache/
+.tmp/
 frontend/dist/
 
 # Superseded one-off / reference SCADA scripts. Production pipeline code is tracked.
