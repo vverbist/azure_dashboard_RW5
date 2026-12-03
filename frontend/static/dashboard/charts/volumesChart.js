@@ -177,7 +177,7 @@ export function renderVolumesChart(payload, targetId, options = {}) {
   const plotly = getPlotly(target);
   if (!plotly) return;
 
-  plotly.react(target, traces, layout);
+  return plotly.react(target, traces, layout);
 }
 
 function toNumericPoints(series) {

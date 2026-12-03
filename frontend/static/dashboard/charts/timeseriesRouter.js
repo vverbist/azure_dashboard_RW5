@@ -7,6 +7,7 @@ import { renderPricesChart } from "./pricesChart.js";
 import { renderRevenueComponentsChart } from "./revenueComponentsChart.js";
 import { SERIES_LABELS } from "./seriesLabels.js";
 import { renderVolumesChart } from "./volumesChart.js";
+import { createVisibleSummaries } from "./visibleSummary.js";
 
 export const TIMESERIES_GROUPS = ["Volumes", "Revenue components", "Prices"];
 
@@ -33,6 +34,8 @@ const AUTOSCALE_LABELS_BY_GROUP = {
 // zoom/pan) re-triggering this same propagation and looping forever.
 let syncingZoom = false;
 let zoomSyncTimer = null;
+let visibleSummaries = null;
+let renderRevision = 0;
 
 function rangeFromRelayoutEvent(eventData) {
   if (
@@ -167,6 +170,8 @@ function bindZoomSync(chartIds, chartPayloads) {
       const range = rangeFromRelayoutEvent(eventData);
       if (!range) return;
 
+      visibleSummaries?.update(sourceId, range);
+
       const syncX = getStateValue("syncChartZoom");
       const autoScaleY = getStateValue("autoScaleYOnZoom");
       if (!syncX) return;
@@ -194,6 +199,7 @@ function bindZoomSync(chartIds, chartPayloads) {
               });
               if (!Object.keys(update).length) return null;
 
+              visibleSummaries?.update(chartId, range);
               return plotly.relayout(element, update);
             })
             .filter(Boolean);
@@ -228,24 +234,24 @@ export function renderTimeseriesChart(payload, targetId, options = {}) {
   });
 
   if (group === "Volumes") {
-    renderVolumesChart(payload, targetId, options);
-    return;
+    return renderVolumesChart(payload, targetId, options);
   }
 
   if (group === "Revenue components") {
-    renderRevenueComponentsChart(payload, targetId, options);
-    return;
+    return renderRevenueComponentsChart(payload, targetId, options);
   }
 
   if (group === "Prices") {
-    renderPricesChart(payload, targetId, options);
-    return;
+    return renderPricesChart(payload, targetId, options);
   }
 
-  renderDefaultTimeseriesChart(payload, targetId, options);
+  return renderDefaultTimeseriesChart(payload, targetId, options);
 }
 
 export function renderAllTimeseries(results, options = {}) {
+  const revision = ++renderRevision;
+  visibleSummaries?.dispose();
+  visibleSummaries = null;
   const target = getElement("timeseries-plots");
   const items = results || [];
   const additionalCharts = (options.additionalCharts || []).filter(
@@ -271,6 +277,7 @@ export function renderAllTimeseries(results, options = {}) {
 
   const chartIds = items.map((_, index) => `timeseries-chart-${index}`);
   const chartPayloads = new Map();
+  const renders = [];
 
   items.forEach((item, index) => {
     const targetId = chartIds[index];
@@ -286,7 +293,7 @@ export function renderAllTimeseries(results, options = {}) {
 
     const payload = item.value || item;
     chartPayloads.set(targetId, payload);
-    renderTimeseriesChart(payload, targetId, options);
+    renders.push(renderTimeseriesChart(payload, targetId, options));
   });
 
   additionalCharts.forEach(({ id, payload }) => {
@@ -294,5 +301,9 @@ export function renderAllTimeseries(results, options = {}) {
     if (element) chartPayloads.set(id, payload);
   });
 
-  bindZoomSync([...chartPayloads.keys()], chartPayloads);
+  Promise.allSettled(renders).then(() => {
+    if (revision !== renderRevision) return;
+    visibleSummaries = createVisibleSummaries(chartPayloads, options);
+    bindZoomSync([...chartPayloads.keys()], chartPayloads);
+  });
 }

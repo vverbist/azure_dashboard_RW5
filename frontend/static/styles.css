@@ -813,6 +813,41 @@ th.sticky-col {
   gap: 26px;
 }
 
+.chart-with-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.chart-with-summary > .chart-frame {
+  border: 0;
+  border-radius: 0;
+}
+
+.visible-summary {
+  padding: 22px 14px;
+  border-left: 1px solid var(--line);
+  font-size: 11px;
+  min-width: 0;
+}
+
+.visible-summary h4 { margin: 0 0 8px; font-size: 12px; }
+.visible-summary-period { margin: 0 0 6px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.visible-summary-caption { margin: 0 0 14px; color: #64748b; font-size: 10px; }
+.visible-summary-row { padding: 9px 0; border-top: 1px solid var(--line); }
+.visible-summary-label { display: flex; align-items: baseline; gap: 6px; line-height: 1.5; }
+.visible-summary-label i { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; }
+.visible-summary-row strong { display: block; margin: 4px 0 0 13px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .chart-with-summary { grid-template-columns: minmax(0, 1fr); }
+  .visible-summary { border-left: 0; border-top: 1px solid var(--line); padding: 14px; }
+}
+
 .error-banner {
   position: fixed;
   right: 18px;
