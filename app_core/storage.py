@@ -39,6 +39,7 @@ class DataSnapshot:
     loaded_at: datetime
     raw: pd.DataFrame
     memory_bytes: int
+    reporting_context: dict | None = None
     _base_frames: dict[str, pd.DataFrame] = field(default_factory=dict, repr=False)
     _period_completeness: dict[tuple[str, str, str], dict] = field(
         default_factory=dict,

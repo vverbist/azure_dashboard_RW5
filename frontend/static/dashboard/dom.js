@@ -1,5 +1,6 @@
 export const CONTROL_IDS = [
   "dataset",
+  "reporting_period",
   "timestamp_col",
   "quick_period",
   "start_date",
@@ -22,6 +23,7 @@ const REQUIRED_ELEMENT_IDS = [
   "user-badge",
   "error-banner",
   "selected-period-scope",
+  "reporting-coverage",
   "assumption-strip",
   "inspection-strip",
   "kpis",

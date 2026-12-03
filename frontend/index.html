@@ -6,7 +6,7 @@
     <title>RW5 Revenue Dashboard</title>
     <link rel="icon" href="/assets/rotor.ico" sizes="any" />
     <link rel="stylesheet" href="/static/fonts/montserrat-v31.css" />
-    <link rel="stylesheet" href="/static/styles.css?v=20260729a" />
+    <link rel="stylesheet" href="/static/styles.css?v=20261203a" />
     <script src="/static/vendor/plotly-strict-2.35.2.min.js?v=20260729a"></script>
   </head>
   <body>
@@ -24,10 +24,11 @@
 
         <form id="controls" class="control-stack">
           <fieldset class="control-group">
-            <legend>Dataset</legend>
+            <legend>Reporting period</legend>
+            <select id="dataset" hidden aria-label="Source file"></select>
             <label>
-              Source file
-              <select id="dataset"></select>
+              Period
+              <select id="reporting_period"></select>
             </label>
 
             <label>
@@ -44,8 +45,8 @@
             <label>
               Quick period
               <select id="quick_period">
-                <option value="All data">All data</option>
-                <option value="Last full month" selected>Last full month</option>
+                <option value="All data" selected>Entire reporting period</option>
+                <option value="Last full month">Last full month</option>
                 <option value="Custom range">Custom range</option>
               </select>
             </label>
@@ -169,6 +170,8 @@
           hidden
         ></div>
 
+        <div id="reporting-coverage" class="scope-strip" role="status" aria-live="polite"></div>
+
         <nav class="tabs" aria-label="Dashboard sections">
           <button class="tab-button active" data-tab="monthly">
             Monthly overview
@@ -182,10 +185,10 @@
 
         <section id="monthly" class="tab-panel active">
           <div class="scope-strip">
-            <strong>Full-dataset view</strong>
+            <strong>Reporting-period view</strong>
             <span
-              >Monthly overview uses the loaded YTD export and is independent of
-              the selected period controls.</span
+              >Monthly overview covers the reporting period. Quick month filters
+              apply to the Selected period, Anomalies and Data quality tabs.</span
             >
           </div>
           <section class="content-section">
@@ -345,6 +348,6 @@
     </div>
 
     <div id="error-banner" class="error-banner" hidden></div>
-    <script type="module" src="/static/dashboard/main.js?v=20260807b"></script>
+    <script type="module" src="/static/dashboard/main.js?v=20261203a"></script>
   </body>
 </html>

@@ -1,7 +1,9 @@
 const dashboardState = {
   dataset: "",
+  reporting_period: "",
+  latestAvailable: null,
   timestamp_col: "timestamp_Ams",
-  quick_period: "Last full month",
+  quick_period: "All data",
   start_date: "",
   end_date: "",
   resampling_rule: "Original",

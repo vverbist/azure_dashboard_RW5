@@ -53,6 +53,7 @@ def build_summary_payload(
             "rows": len(df),
             "source_rows": len(raw),
             "granularity": query.settings.resampling_rule,
+            "reporting_coverage": loaded.snapshot.reporting_context,
             "data_available_through": latest_data_date(full, query.settings.timestamp_col),
             "completeness": loaded.snapshot.completeness(
                 query.settings.timestamp_col,

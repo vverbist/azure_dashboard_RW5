@@ -320,6 +320,12 @@ label {
   padding: 12px 16px;
 }
 
+.completeness-strip[hidden],
+.scope-strip[hidden],
+.inspection-strip[hidden] {
+  display: none;
+}
+
 .completeness-badge {
   background: var(--warning);
   border-radius: 999px;

@@ -10,6 +10,7 @@ from app_core.monthly import (
     monthly_projection,
 )
 from app_core.scada import make_scada_monthly_payload
+from app_core.reporting import period_labels, reporting_month_coverage
 from app_core.serialization import dataframe_records, to_jsonable
 from ._common import (
     ApiDashboardQuery,
@@ -26,6 +27,16 @@ def build_monthly_payload(
     loaded: LoadedDashboardFrames,
 ) -> dict:
     full = loaded.full
+    coverage = (reporting_month_coverage(full, query.settings.timestamp_col)
+                if query.reporting_period else month_coverage(full, query.settings.timestamp_col))
+    projection = monthly_projection(full, query.settings.timestamp_col)
+    if query.reporting_period:
+        # A custom slice is an intentional period, not a basis for a full-month estimate.
+        projection = {} if query.reporting_period == "custom" else {
+            month: value for month, value in projection.items()
+            if coverage[month]["coverage_from"].endswith("-01")
+            and coverage[month]["days_covered"] == int(coverage[month]["coverage_through"][-2:])
+        }
     kpi_table = make_monthly_kpi_table(full, query.settings.timestamp_col)
     numeric = make_monthly_numeric_table(full, query.settings.timestamp_col)
     chart_df = make_monthly_chart_source(full, query.settings.timestamp_col)
@@ -38,7 +49,7 @@ def build_monthly_payload(
         }
         for metric in chart_metrics
     ]
-    return {
+    payload = {
         **loaded.metadata,
         "monthly_kpi_table": dataframe_records(kpi_table),
         "numeric_monthly_export": dataframe_records(numeric),
@@ -51,9 +62,10 @@ def build_monthly_payload(
         "completeness": loaded.snapshot.completeness_by_month(
             query.settings.timestamp_col
         ),
-        "month_coverage": month_coverage(full, query.settings.timestamp_col),
-        "projection": monthly_projection(full, query.settings.timestamp_col),
+        "month_coverage": coverage,
+        "projection": projection,
     }
+    return period_labels(payload) if query.reporting_period else payload
 
 
 @router.get("/monthly")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Response
@@ -62,6 +63,8 @@ def get_datasets(response: Response):
     response.headers["Cache-Control"] = "private, max-age=60"
     return {
         "exports": datasets["exports"],
+        "reporting_years": sorted(int(match[1]) for name in datasets["exports"]
+                                  if (match := re.fullmatch(r"exports/(\d{4})_ytd\.csv", name))),
         "monthly": datasets["monthly"],
         "datasets": datasets["all"],
         "default_dataset": default_dataset,

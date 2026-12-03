@@ -73,10 +73,11 @@ def _compute_slot():
 
 def _response_etag(dataset_etag: str, query: ApiDashboardQuery) -> str:
     payload = {
-        "schema": 2,
+        "schema": 3,
         "dataset_etag": dataset_etag,
         "settings": asdict(query.settings),
         "row_count": query.row_count,
+        "reporting_period": query.reporting_period,
     }
     digest = hashlib.sha256(
         json.dumps(payload, sort_keys=True, default=str).encode("utf-8")

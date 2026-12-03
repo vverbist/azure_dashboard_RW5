@@ -8,6 +8,7 @@ import {
   updateState,
 } from "./state.js";
 import { parseNumberInput } from "./validation.js";
+import { reportingOptions, reportingDates, lastFullMonth } from "./reportingPeriods.js";
 
 const NUMERIC_CONTROLS = {
   greenchoice_afslag_percentage: {},
@@ -53,12 +54,19 @@ function setDateLimits(bounds) {
 
   ["start_date", "end_date"].forEach((id) => {
     const element = getElement(id);
-    element.min = bounds.start;
-    element.max = bounds.end;
+    element.min = getStateValue("reporting_period") === "custom" ? "" : bounds.start;
+    element.max = getStateValue("reporting_period") === "custom" ? "" : bounds.end;
   });
 }
 
 export function updateDateBounds(summary) {
+  const coverage = summary?.context?.reporting_coverage;
+  if (coverage) {
+    updateState({ dataBounds: coverage.available_start && coverage.available_end
+      ? { start: coverage.available_start, end: coverage.available_end } : null });
+    setDateLimits(getStateValue("fullBounds"));
+    return;
+  }
   const period = summary?.context?.period || "";
   const matches = period.match(/(\d{4}-\d{2}-\d{2}).*to\s+(\d{4}-\d{2}-\d{2})/);
 
@@ -72,26 +80,21 @@ export function updateDateBounds(summary) {
 export function applyQuickPeriod() {
   const state = readControls();
 
+  if (state.reporting_period === "custom") {
+    updateState({ fullBounds: { start: state.start_date, end: state.end_date } });
+    return;
+  }
+
   if (state.quick_period === "All data") {
-    writeControl("start_date", "");
-    writeControl("end_date", "");
+    writeControl("start_date", state.fullBounds?.start || "");
+    writeControl("end_date", state.fullBounds?.end || "");
     return;
   }
 
   if (state.quick_period === "Last full month" && state.fullBounds?.end) {
-    const max = new Date(`${state.fullBounds.end}T00:00:00`);
-    const firstOfCurrent = new Date(max.getFullYear(), max.getMonth(), 1);
-    const lastFullEnd = new Date(
-      firstOfCurrent.getTime() - 24 * 60 * 60 * 1000,
-    );
-    const lastFullStart = new Date(
-      lastFullEnd.getFullYear(),
-      lastFullEnd.getMonth(),
-      1,
-    );
-
-    writeControl("start_date", asDateInput(lastFullStart));
-    writeControl("end_date", asDateInput(lastFullEnd));
+    const dates = lastFullMonth(state.fullBounds, state.dataBounds?.end || state.latestAvailable);
+    writeControl("start_date", dates.start);
+    writeControl("end_date", dates.end);
     return;
   }
 
@@ -127,7 +130,9 @@ export function updateQuickPeriodMonths(monthly) {
 
   const patch = { monthPeriods: months };
 
-  if (monthly?.start_date && monthly?.end_date) {
+  if (getStateValue("reporting_period")) {
+    // Reporting bounds include dates whose data has not arrived yet.
+  } else if (monthly?.start_date && monthly?.end_date) {
     patch.fullBounds = {
       start: monthly.start_date,
       end: monthly.end_date,
@@ -148,7 +153,7 @@ export function updateQuickPeriodMonths(monthly) {
   const quickPeriod = getElement("quick_period");
   const current = quickPeriod.value;
   const fixed = [
-    { value: "All data", label: "All data" },
+    { value: "All data", label: "Entire reporting period" },
     { value: "Last full month", label: "Last full month" },
     ...months,
     { value: "Custom range", label: "Custom range" },
@@ -162,7 +167,7 @@ export function updateQuickPeriodMonths(monthly) {
     .join("");
   quickPeriod.value = fixed.some((item) => item.value === current)
     ? current
-    : "Last full month";
+    : "All data";
   setStateValue("quick_period", quickPeriod.value);
 
   const before = getState();
@@ -212,6 +217,25 @@ export function populateDatasetOptions(data) {
     .join("");
   datasetControl.value = data.default_dataset || datasets[0] || "";
   setStateValue("dataset", datasetControl.value);
+  const options = reportingOptions(data.reporting_years || [], data.default_context?.end_date);
+  getElement("reporting_period").innerHTML = options.map((item) =>
+    `<option value="${escapeHtml(item.value)}">${escapeHtml(item.label)}</option>`).join("");
+  setStateValue("latestAvailable", data.default_context?.end_date);
+  writeControl("reporting_period", options[0]?.value || "custom");
+  applyReportingPeriod();
+}
+
+function applyReportingPeriod() {
+  const state = readControls();
+  const bounds = reportingDates(state.reporting_period, state.latestAvailable);
+  updateState({ fullBounds: bounds, dataBounds: null, monthPeriods: [], activeInspection: null });
+  writeControl("quick_period", "All data");
+  getElement("quick_period").disabled = state.reporting_period === "custom";
+  if (bounds) {
+    writeControl("start_date", bounds.start);
+    writeControl("end_date", bounds.end);
+  }
+  setDateLimits(bounds || { start: "", end: "" });
 }
 
 export function setupTabs() {
@@ -242,6 +266,10 @@ export function switchTab(tabId) {
 }
 
 export function bindControlEvents({ onRefresh }) {
+  getElement("reporting_period").addEventListener("change", () => {
+    applyReportingPeriod();
+    onRefresh();
+  });
   getElement("controls").addEventListener("submit", (event) => {
     event.preventDefault();
     onRefresh();
@@ -255,10 +283,16 @@ export function bindControlEvents({ onRefresh }) {
   getElement("timestamp_col").addEventListener("change", onRefresh);
 
   getElement("start_date").addEventListener("change", () => {
+    writeControl("reporting_period", "custom");
+    getElement("quick_period").disabled = true;
+    setDateLimits({ start: "", end: "" });
     writeControl("quick_period", "Custom range");
   });
 
   getElement("end_date").addEventListener("change", () => {
+    writeControl("reporting_period", "custom");
+    getElement("quick_period").disabled = true;
+    setDateLimits({ start: "", end: "" });
     writeControl("quick_period", "Custom range");
   });
 

@@ -34,7 +34,7 @@ function renderPartialNote(partialInfos, hasProjection) {
 
   const parts = partialInfos.map(
     (info) =>
-      `${info.label} covers ${info.days_covered} of ${info.days_in_month} days (through ${info.coverage_through})`,
+      `${info.label} covers ${info.days_covered} of ${info.days_in_month} days (${info.coverage_from ? `${info.coverage_from} to ` : "through "}${info.coverage_through}${info.coverage_pct != null ? `; ${info.coverage_pct}% interval coverage` : ""})`,
   );
   const projectionNote = hasProjection
     ? " Charts show a projected full-month estimate (dotted, linear run-rate) for revenue and volume."

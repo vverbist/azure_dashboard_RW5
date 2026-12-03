@@ -20,6 +20,17 @@ from ._common import (
 router = APIRouter()
 
 
+def selected_download_context(loaded, query: ApiDashboardQuery) -> dict | None:
+    context = loaded.snapshot.reporting_context
+    if not context:
+        return None
+    return {
+        **context,
+        "requested_start": str(query.settings.start_date or context["requested_start"]),
+        "requested_end": str(query.settings.end_date or context["requested_end"]),
+    }
+
+
 @router.get("/downloads/filtered-data")
 def download_filtered_data(query: ApiDashboardQuery = Depends(dashboard_query)):
     loaded = load_dashboard_frames(query)
@@ -27,6 +38,7 @@ def download_filtered_data(query: ApiDashboardQuery = Depends(dashboard_query)):
         loaded.selected,
         "filtered_timeseries.csv",
         dataset_version=loaded.snapshot.etag,
+        reporting_context=selected_download_context(loaded, query),
     )
 
 
@@ -39,6 +51,7 @@ def download_summary_table(query: ApiDashboardQuery = Depends(dashboard_query)):
         "summary_table.csv",
         index=True,
         dataset_version=loaded.snapshot.etag,
+        reporting_context=selected_download_context(loaded, query),
     )
 
 
@@ -50,6 +63,7 @@ def download_variance_table(query: ApiDashboardQuery = Depends(dashboard_query))
         format_variance_table(variance),
         "variance_table.csv",
         dataset_version=loaded.snapshot.etag,
+        reporting_context=selected_download_context(loaded, query),
     )
 
 
@@ -61,6 +75,7 @@ def download_monthly_kpi_overview(query: ApiDashboardQuery = Depends(dashboard_q
         table,
         "monthly_kpi_overview.csv",
         dataset_version=loaded.snapshot.etag,
+        reporting_context=loaded.snapshot.reporting_context,
     )
 
 
@@ -72,6 +87,7 @@ def download_monthly_numeric(query: ApiDashboardQuery = Depends(dashboard_query)
         table,
         "monthly_kpi_numeric.csv",
         dataset_version=loaded.snapshot.etag,
+        reporting_context=loaded.snapshot.reporting_context,
     )
 
 
@@ -86,6 +102,7 @@ def download_scada_monthly_overview(query: ApiDashboardQuery = Depends(dashboard
         table,
         "scada_monthly_overview.csv",
         dataset_version=loaded.snapshot.etag,
+        reporting_context=loaded.snapshot.reporting_context,
     )
 
 
@@ -100,6 +117,7 @@ def download_scada_monthly_numeric(query: ApiDashboardQuery = Depends(dashboard_
         table,
         "scada_monthly_numeric.csv",
         dataset_version=loaded.snapshot.etag,
+        reporting_context=loaded.snapshot.reporting_context,
     )
 
 
@@ -124,6 +142,7 @@ def download_anomaly_table(anomaly_type: str, query: ApiDashboardQuery = Depends
             combined,
             "anomaly_tables.csv",
             dataset_version=loaded.snapshot.etag,
+            reporting_context=selected_download_context(loaded, query),
         )
 
     spec = ANOMALY_SPECS[anomaly_type]
@@ -133,4 +152,5 @@ def download_anomaly_table(anomaly_type: str, query: ApiDashboardQuery = Depends
         table,
         spec["file_name"],
         dataset_version=loaded.snapshot.etag,
+        reporting_context=selected_download_context(loaded, query),
     )

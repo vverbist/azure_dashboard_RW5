@@ -4,6 +4,7 @@ export function params(extra = {}) {
   const state = getState();
   const query = {
     dataset: state.dataset,
+    reporting_period: state.reporting_period,
     timestamp_col: state.timestamp_col,
     resampling_rule: state.resampling_rule,
     greenchoice_afslag_percentage: state.greenchoice_afslag_percentage,

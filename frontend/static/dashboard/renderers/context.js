@@ -44,4 +44,19 @@ export function renderSelectedPeriodScope(context) {
   const rows = context?.rows?.toLocaleString?.() || context?.rows || 0;
   getElement("selected-period-scope").textContent =
     `Uses ${context?.period || "the selected range"} with ${rows} rows.`;
+  const coverage = context?.reporting_coverage;
+  const target = getElement("reporting-coverage");
+  target.hidden = !coverage;
+  if (!coverage) return;
+  const requested = `${formatDataDate(coverage.requested_start)}–${formatDataDate(coverage.requested_end)}`;
+  const available = coverage.available_start
+    ? `${formatDataDate(coverage.available_start)}–${formatDataDate(coverage.available_end)}`
+    : "No data in this period";
+  const status = coverage.status === "complete" ? "Full interval coverage"
+    : coverage.status === "unavailable" ? "No data available" : "Partial period · totals use available data";
+  const missingYears = coverage.missing_years?.length
+    ? ` Missing yearly files: ${coverage.missing_years.join(", ")}.` : "";
+  target.textContent = `Reporting period: ${requested}. Data present: ${available}. ` +
+    `${coverage.days_present} of ${coverage.expected_days} days; ${coverage.coverage_pct}% of expected 15-minute intervals. ` +
+    `${status}.${missingYears} See Data quality for missing source values.`;
 }

@@ -170,6 +170,29 @@ Entra ID / Easy Auth using [`docs/auth_setup.md`](docs/auth_setup.md).
 
 ## FastAPI Endpoints
 
+The dashboard's **Reporting period** selector supports calendar years, July–June
+years, rolling 12 completed months, and custom dates. It defaults to the latest
+available calendar year. Reporting views combine the required annual
+`exports/YYYY_ytd.csv` files; historical data does not need to be republished into
+a combined file. Rolling periods end at the last completed month represented in
+the latest annual export (not the machine's current date).
+
+The coverage banner distinguishes requested dates from available data and counts
+expected 15-minute intervals, including Amsterdam daylight-saving changes. Missing
+yearly files are flagged. This interval coverage is separate from source-value
+completeness and SCADA validity. Totals use available data and are labelled
+**Period total**; they do not fill missing dates with zero production.
+
+Monthly tables cover the reporting period; quick month filters narrow the other
+tabs. The January "Last full month" shortcut falls back to available January data
+when December is outside the reporting period. Editing either date switches to
+custom dates. Custom monthly slices are marked partial and are not extrapolated.
+CSV downloads use the same reporting data and include the reporting dates in their
+filenames. Existing API clients can still request individual `dataset` files;
+the new `reporting_period` parameter (`calendar:2027`, `july:2026`, `rolling`, or
+`custom`) takes precedence when supplied. Custom periods require both date bounds
+and retain the configured API date-range limit.
+
 - `GET /api/datasets`
 - `GET /api/me`
 - `GET /api/dashboard` (bundled payload used by the frontend)

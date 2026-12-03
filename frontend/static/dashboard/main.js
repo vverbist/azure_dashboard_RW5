@@ -256,6 +256,7 @@ export async function refreshDashboard() {
   setStatus("Loading");
   renderDataAvailability(null, "Loading...");
   renderScadaDataAvailability(null, "Loading...");
+  getElement("reporting-coverage").textContent = "Loading reporting period coverage…";
   applyQuickPeriod();
   readControls();
 
@@ -325,6 +326,7 @@ export async function refreshDashboard() {
     if (isAbortError(error) || !isCurrentRefresh(refresh.token)) return;
 
     setStatus("Error");
+    getElement("reporting-coverage").textContent = "Reporting period coverage unavailable.";
     showError(error.message || String(error));
   }
 }
