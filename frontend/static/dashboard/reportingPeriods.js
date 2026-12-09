@@ -40,3 +40,17 @@ export function lastFullMonth(bounds, latest) {
   return { start: asDateInput(start) < bounds.start ? bounds.start : asDateInput(start),
     end: asDateInput(end) > bounds.end ? bounds.end : asDateInput(end) };
 }
+
+export function currentMonth(bounds, now = new Date()) {
+  if (!bounds) return null;
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit",
+  }).formatToParts(now);
+  const year = parts.find((part) => part.type === "year").value;
+  const month = parts.find((part) => part.type === "month").value;
+  const start = `${year}-${month}-01`;
+  const end = asDateInput(new Date(Number(year), Number(month), 0));
+  if (end < bounds.start || start > bounds.end) return null;
+  return { start: start < bounds.start ? bounds.start : start,
+    end: end > bounds.end ? bounds.end : end };
+}

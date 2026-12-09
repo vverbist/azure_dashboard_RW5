@@ -3,7 +3,7 @@ const dashboardState = {
   reporting_period: "",
   latestAvailable: null,
   timestamp_col: "timestamp_Ams",
-  quick_period: "All data",
+  quick_period: "Current month",
   start_date: "",
   end_date: "",
   resampling_rule: "Original",

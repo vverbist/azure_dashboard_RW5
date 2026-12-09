@@ -8,7 +8,7 @@ import {
   updateState,
 } from "./state.js";
 import { parseNumberInput } from "./validation.js";
-import { reportingOptions, reportingDates, lastFullMonth } from "./reportingPeriods.js";
+import { reportingOptions, reportingDates, lastFullMonth, currentMonth } from "./reportingPeriods.js";
 
 const NUMERIC_CONTROLS = {
   greenchoice_afslag_percentage: {},
@@ -91,6 +91,19 @@ export function applyQuickPeriod() {
     return;
   }
 
+  if (state.quick_period === "Current month") {
+    const dates = currentMonth(state.fullBounds);
+    if (dates) {
+      writeControl("start_date", dates.start);
+      writeControl("end_date", dates.end);
+    } else {
+      writeControl("quick_period", "All data");
+      writeControl("start_date", state.fullBounds?.start || "");
+      writeControl("end_date", state.fullBounds?.end || "");
+    }
+    return;
+  }
+
   if (state.quick_period === "Last full month" && state.fullBounds?.end) {
     const dates = lastFullMonth(state.fullBounds, state.dataBounds?.end || state.latestAvailable);
     writeControl("start_date", dates.start);
@@ -153,6 +166,7 @@ export function updateQuickPeriodMonths(monthly) {
   const quickPeriod = getElement("quick_period");
   const current = quickPeriod.value;
   const fixed = [
+    { value: "Current month", label: "Current month" },
     { value: "All data", label: "Entire reporting period" },
     { value: "Last full month", label: "Last full month" },
     ...months,
@@ -172,6 +186,7 @@ export function updateQuickPeriodMonths(monthly) {
 
   const before = getState();
   if (
+    quickPeriod.value === "Current month" ||
     quickPeriod.value === "Last full month" ||
     quickPeriod.value.startsWith("month:")
   ) {
@@ -229,13 +244,14 @@ function applyReportingPeriod() {
   const state = readControls();
   const bounds = reportingDates(state.reporting_period, state.latestAvailable);
   updateState({ fullBounds: bounds, dataBounds: null, monthPeriods: [], activeInspection: null });
-  writeControl("quick_period", "All data");
+  writeControl("quick_period", currentMonth(bounds) ? "Current month" : "All data");
   getElement("quick_period").disabled = state.reporting_period === "custom";
   if (bounds) {
     writeControl("start_date", bounds.start);
     writeControl("end_date", bounds.end);
   }
   setDateLimits(bounds || { start: "", end: "" });
+  applyQuickPeriod();
 }
 
 export function setupTabs() {

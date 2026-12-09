@@ -184,7 +184,9 @@ completeness and SCADA validity. Totals use available data and are labelled
 **Period total**; they do not fill missing dates with zero production.
 
 Monthly tables cover the reporting period; quick month filters narrow the other
-tabs. The January "Last full month" shortcut falls back to available January data
+tabs. The selected period defaults to the current Amsterdam calendar month when
+it overlaps the reporting period; historical reporting periods open in full.
+The January "Last full month" shortcut falls back to available January data
 when December is outside the reporting period. Editing either date switches to
 custom dates. Custom monthly slices are marked partial and are not extrapolated.
 CSV downloads use the same reporting data and include the reporting dates in their
