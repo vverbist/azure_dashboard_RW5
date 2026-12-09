@@ -49,10 +49,10 @@ def validate(csv_path: Path) -> None:
     if monthly.empty:
         raise AssertionError("Monthly numeric table is empty.")
 
-    anomaly_spec = ANOMALY_SPECS["revenue-upside"]
+    anomaly_spec = ANOMALY_SPECS["positive-imbalance-revenue"]
     anomaly_table = build_anomaly_table(selected, timestamp_col, anomaly_spec["metric"], n=5, largest=anomaly_spec["largest"])
     if anomaly_table.empty:
-        raise AssertionError("Revenue upside anomaly table is empty.")
+        raise AssertionError("Positive imbalance revenue anomaly table is empty.")
 
     print("Shared calculation validation passed.")
     print(f"CSV: {csv_path}")
@@ -60,7 +60,7 @@ def validate(csv_path: Path) -> None:
     print(f"Timestamp column: {timestamp_col}")
     print(f"Total revenue: {total_revenue:,.2f}")
     print(f"Monthly rows: {len(monthly):,}")
-    print(f"Revenue-upside anomalies: {len(anomaly_table):,}")
+    print(f"Positive imbalance revenue anomalies: {len(anomaly_table):,}")
 
 
 def main() -> None:

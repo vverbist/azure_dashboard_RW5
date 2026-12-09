@@ -83,6 +83,10 @@ RECON_IMBALANCE_FLAT_RUN_INTERVALS = int(
 HTTP_MAX_RETRIES = 3
 HTTP_RETRY_BACKOFF_SECONDS = 5
 
+# Requests connect/read timeouts in seconds (not a total query deadline).
+# The pipeline's fetch_with_retry owns retries; disable nested client attempts.
+ENTSOE_REQUEST_TIMEOUT = (10, 60)
+
 MARKET_REQUIRED_VARS = [
     "ENTSOE_TOKEN",
     "EVIEW_USERNAME",

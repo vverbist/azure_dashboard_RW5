@@ -49,6 +49,7 @@ from config import (
     SLEEP_SECONDS,
     HTTP_MAX_RETRIES,
     HTTP_RETRY_BACKOFF_SECONDS,
+    ENTSOE_REQUEST_TIMEOUT,
 )
 
 
@@ -411,7 +412,9 @@ def fetch_eview_delivered_utc_15min(from_date, to_date):
 # ============================================================
 
 def fetch_entsoe_day_ahead_prices_utc_15min(country_code, start_utc, end_utc):
-    client = EntsoePandasClient(api_key=ENTSOE_TOKEN)
+    client = EntsoePandasClient(
+        api_key=ENTSOE_TOKEN, timeout=ENTSOE_REQUEST_TIMEOUT, retry_count=1
+    )
 
     try:
         da = client.query_day_ahead_prices(
@@ -439,7 +442,9 @@ def fetch_entsoe_day_ahead_prices_utc_15min(country_code, start_utc, end_utc):
 
 
 def fetch_entsoe_imbalance_prices_utc_15min(country_code, start_utc, end_utc):
-    client = EntsoePandasClient(api_key=ENTSOE_TOKEN)
+    client = EntsoePandasClient(
+        api_key=ENTSOE_TOKEN, timeout=ENTSOE_REQUEST_TIMEOUT, retry_count=1
+    )
 
     try:
         ib = client.query_imbalance_prices(

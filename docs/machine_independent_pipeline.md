@@ -116,6 +116,16 @@ downloaded into `data/daily`. Changed daily partitions are uploaded before
 monthly and YTD exports are rebuilt and published. Reconciliation synchronizes
 the complete affected years again immediately before rebuilding aggregates.
 
+## ENTSO-E request limits
+
+The client is pinned to entsoe-py 1.0.0. Each HTTP request uses a 10-second
+connection timeout and a 60-second read timeout. These are connection/read
+inactivity limits, not a deadline for the full query, which can span several
+requests. Library retries are disabled (`retry_count=1` means one attempt).
+The pipeline's `fetch_with_retry` makes up to three attempts with 5- and
+10-second waits. This policy applies to both day-ahead and imbalance prices,
+including late-data reconciliation.
+
 ## Azure layout
 
 ```text

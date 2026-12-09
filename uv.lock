@@ -79,7 +79,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "azure-storage-blob" },
-    { name = "entsoe-py" },
+    { name = "entsoe-py", specifier = "==1.0.0" },
     { name = "fastapi" },
     { name = "httpx2", marker = "extra == 'test'", specifier = ">=2.9.1" },
     { name = "influxdb-client" },
@@ -348,7 +348,7 @@ wheels = [
 
 [[package]]
 name = "entsoe-py"
-version = "0.8.0"
+version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -356,9 +356,9 @@ dependencies = [
     { name = "pytz" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ca/e0/32901b9f168e84ffad3cda9df2412c3367f3ba96c6f78f58fdd72a8414bf/entsoe_py-0.8.0.tar.gz", hash = "sha256:afb012ff62594191f377c468c15f67769c7762b08d543e042ba05120b4832b22", size = 1599546, upload-time = "2026-04-14T21:24:34.178Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9e/2e/d74fa2e483aa425161026fb3dfdab8367e1a99d90c4fc72cecfd9d0c9e21/entsoe_py-1.0.0.tar.gz", hash = "sha256:5358851db11985f68123e73ebcdbab82a417eff4a1732a109a9c8b1298d533ac", size = 1626543, upload-time = "2026-11-17T09:58:15.447Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/dd/75082aceaec9d51825b1a6f5c2dc0d28d1b331a9194a0d94c9f10c9323aa/entsoe_py-0.8.0-py3-none-any.whl", hash = "sha256:64f17ce478a1563d26a24f2ba4bc91cd2501e8aeedb1cc9ef320dc20e8daf2e8", size = 1621292, upload-time = "2026-04-14T21:24:32.533Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/5c/b015ae862a3d3c659732af8302bcab5e392e9063709c27fe176be0ef270d/entsoe_py-1.0.0-py3-none-any.whl", hash = "sha256:24c497f9a33a7199c6178e90bde0d9f320490e6300dbf21617689edbb11d166e", size = 1623770, upload-time = "2026-11-17T09:58:13.591Z" },
 ]
 
 [[package]]

@@ -10,7 +10,7 @@ dependencies = [
     "azure-storage-blob",
     "fastapi",
     "uvicorn[standard]",
-    "entsoe-py",
+    "entsoe-py==1.0.0",
     "openpyxl",
     "influxdb-client",
 ]
