@@ -8,7 +8,7 @@ import {
   updateState,
 } from "./state.js";
 import { parseNumberInput } from "./validation.js";
-import { reportingOptions, reportingDates, lastFullMonth, currentMonth } from "./reportingPeriods.js";
+import { reportingOptions, reportingDates, lastFullMonth, currentMonth, currentCalendarYear } from "./reportingPeriods.js";
 
 const NUMERIC_CONTROLS = {
   greenchoice_afslag_percentage: {},
@@ -166,7 +166,7 @@ export function updateQuickPeriodMonths(monthly) {
   const quickPeriod = getElement("quick_period");
   const current = quickPeriod.value;
   const fixed = [
-    { value: "Current month", label: "Current month" },
+    { value: "Current month", label: "Current month (to date)" },
     { value: "All data", label: "Entire reporting period" },
     { value: "Last full month", label: "Last full month" },
     ...months,
@@ -236,7 +236,7 @@ export function populateDatasetOptions(data) {
   getElement("reporting_period").innerHTML = options.map((item) =>
     `<option value="${escapeHtml(item.value)}">${escapeHtml(item.label)}</option>`).join("");
   setStateValue("latestAvailable", data.default_context?.end_date);
-  writeControl("reporting_period", options[0]?.value || "custom");
+  writeControl("reporting_period", `calendar:${currentCalendarYear()}`);
   applyReportingPeriod();
 }
 

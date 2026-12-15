@@ -4,15 +4,15 @@ import { reportingDates, reportingOptions, lastFullMonth, currentMonth } from ".
 
 test("current month uses Amsterdam calendar dates, including the New Year boundary", () => {
   assert.deepEqual(currentMonth({ start: "2027-01-01", end: "2027-12-31" }, new Date("2026-12-31T23:30:00Z")),
-    { start: "2027-01-01", end: "2027-01-31" });
+    { start: "2027-01-01", end: "2027-01-01" });
   assert.deepEqual(currentMonth({ start: "2028-01-01", end: "2028-12-31" }, new Date("2028-02-15T12:00:00Z")),
-    { start: "2028-02-01", end: "2028-02-29" });
+    { start: "2028-02-01", end: "2028-02-15" });
 });
 
 test("current month stays inside the report and leaves historical reports available in full", () => {
   const now = new Date("2026-12-09T12:00:00Z");
   assert.deepEqual(currentMonth({ start: "2026-12-05", end: "2026-12-20" }, now),
-    { start: "2026-12-05", end: "2026-12-20" });
+    { start: "2026-12-05", end: "2026-12-09" });
   assert.equal(currentMonth({ start: "2025-01-01", end: "2025-12-31" }, now), null);
 });
 

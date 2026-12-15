@@ -1,6 +1,14 @@
 import { getElement } from "../dom.js";
 import { escapeHtml, formatCell } from "../formatters.js";
 
+export function monthlyColumns(row = {}) {
+  const keys = Object.keys(row);
+  const totals = new Set(["YTD", "YTD total", "Period total"]);
+  return [keys[0], ...keys.slice(1).filter((key) => totals.has(key)),
+    ...keys.slice(1).filter((key) => !totals.has(key)).reverse()]
+    .filter(Boolean).map((key) => ({ key, label: key }));
+}
+
 function renderStructuredCell(content) {
   if (content?.type === "stacked") {
     const secondary =

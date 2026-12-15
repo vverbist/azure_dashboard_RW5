@@ -1,6 +1,6 @@
 import { chartLayout, getPlotly, showChartEmpty } from "../charts/layout.js";
 import { renderDownloads } from "./downloads.js";
-import { renderTable, renderTableError } from "./tables.js";
+import { renderTable, renderTableError, monthlyColumns } from "./tables.js";
 import { getElement } from "../dom.js";
 import { renderScadaMonthly, renderScadaMonthlyError } from "./scada.js";
 
@@ -63,8 +63,8 @@ export function renderMonthly(monthly) {
     tableClass: "monthly-kpi-table",
     rowClassName: monthlyRowClass,
   };
-  if (rows.length && partialLabels.size) {
-    options.columns = Object.keys(rows[0]).map((key) => ({
+  if (rows.length) {
+    options.columns = monthlyColumns(rows[0]).map(({ key }) => ({
       key,
       label: partialLabels.has(key) ? `${key} (partial)` : key,
     }));

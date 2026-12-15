@@ -2,7 +2,7 @@ import { getElement } from "../dom.js";
 import { chartLayout, getPlotly, showChartEmpty } from "../charts/layout.js";
 import { CHART_COLORS } from "../charts/chartTheme.js";
 import { renderDownloads } from "./downloads.js";
-import { renderTable, renderTableError } from "./tables.js";
+import { renderTable, renderTableError, monthlyColumns } from "./tables.js";
 
 
 const MONTHLY_COMPONENTS = [
@@ -168,6 +168,7 @@ export function renderScadaMonthly(payload) {
     return;
   }
   renderTable("scada-monthly-table", payload?.table || [], {
+    columns: monthlyColumns(payload?.table?.[0]),
     tableClass: "monthly-kpi-table scada-monthly-table",
     rowClassName: scadaMonthlyRowClass,
     renderCellContent: scadaMonthlyCellContent,

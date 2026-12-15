@@ -1,7 +1,11 @@
 import { asDateInput } from "./formatters.js";
 
+export function currentCalendarYear(now = new Date()) {
+  return Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Amsterdam", year: "numeric" }).format(now));
+}
+
 export function reportingOptions(years, latest = null) {
-  const sorted = [...years].sort((a, b) => b - a);
+  const sorted = [...new Set([...years, currentCalendarYear()])].sort((a, b) => b - a);
   const julyYears = [...new Set(years.flatMap((year) => [year, year - 1]))].sort((a, b) => b - a);
   return [
     ...sorted.map((year) => ({ value: `calendar:${year}`, label: `${year} · Calendar year` })),
@@ -44,12 +48,13 @@ export function lastFullMonth(bounds, latest) {
 export function currentMonth(bounds, now = new Date()) {
   if (!bounds) return null;
   const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit",
+    timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit",
   }).formatToParts(now);
   const year = parts.find((part) => part.type === "year").value;
   const month = parts.find((part) => part.type === "month").value;
   const start = `${year}-${month}-01`;
-  const end = asDateInput(new Date(Number(year), Number(month), 0));
+  const day = parts.find((part) => part.type === "day").value;
+  const end = `${year}-${month}-${day}`;
   if (end < bounds.start || start > bounds.end) return null;
   return { start: start < bounds.start ? bounds.start : start,
     end: end > bounds.end ? bounds.end : end };
