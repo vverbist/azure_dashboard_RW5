@@ -162,13 +162,17 @@ function renderScadaMonthlyChart(payload) {
   plotly.react(target, traces, layout);
 }
 
-export function renderScadaMonthly(payload) {
+export function renderScadaMonthly(payload, partialLabels = new Set()) {
   if (!payload?.available) {
     renderScadaMonthlyError("No SCADA analysis is available in this dataset.");
     return;
   }
   renderTable("scada-monthly-table", payload?.table || [], {
-    columns: monthlyColumns(payload?.table?.[0]),
+    columns: monthlyColumns(payload?.table?.[0]).map((column) => ({
+      ...column,
+      label: partialLabels.has(column.key) ? `${column.key} (partial)` : column.key,
+      className: partialLabels.has(column.key) ? "partial-month" : column.className,
+    })),
     tableClass: "monthly-kpi-table scada-monthly-table",
     rowClassName: scadaMonthlyRowClass,
     renderCellContent: scadaMonthlyCellContent,

@@ -170,9 +170,32 @@ Entra ID / Easy Auth using [`docs/auth_setup.md`](docs/auth_setup.md).
 
 ## FastAPI Endpoints
 
+The dashboard opens on **Overview**, with current-month-to-date production and
+revenue in Amsterdam time. The sidebar links to **Monthly reporting**, **Analysis**
+(charts, existing anomalies, and commercial assumptions), and **Data quality**.
+Date controls sit above the pages; chart resolution and anomaly row limits sit
+beside their views. Commercial assumptions still apply throughout the dashboard.
+
+Monthly reporting retains all commercial and SCADA metrics. Tables show the period
+total followed by newest months, with fixed metric labels, grouped commercial rows,
+and highlighted partial months. Monthly charts and technical details can be expanded
+when needed. Overview's daily charts use the existing server-side aggregation.
+
+Select a month header in either monthly table to open that month's Overview;
+Analysis follows the same dates. Calendar, July–June and rolling reporting periods
+remain selected. In a custom report, the month is restricted to the custom dates
+and becomes the new custom range. Period totals are not navigation links.
+The small **?** buttons explain existing metrics, including capture-price
+denominators and SCADA coverage, in a keyboard-accessible dialog.
+
+Refresh feedback distinguishes loading, unapplied settings, failures and partial
+success. Older results stay visible but dimmed, with interactions and downloads
+disabled until a successful refresh. Failed refreshes offer a retry; partial
+success keeps available sections usable and offers a full-dashboard retry.
+
 The dashboard's **Reporting period** selector supports calendar years, July–June
-years, rolling 12 completed months, and custom dates. It defaults to the latest
-available calendar year. Reporting views combine the required annual
+years, rolling 12 completed months, and custom dates. It defaults to the current
+Amsterdam calendar year. Reporting views combine the required annual
 `exports/YYYY_ytd.csv` files; historical data does not need to be republished into
 a combined file. Rolling periods end at the last completed month represented in
 the latest annual export (not the machine's current date).

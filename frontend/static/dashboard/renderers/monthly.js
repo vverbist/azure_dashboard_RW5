@@ -12,6 +12,12 @@ const MONTHLY_GROUP_STARTS = new Set([
   "Below-strike revenue",
   
 ]);
+const MONTHLY_GROUPS = {
+  "Delivered volume": "Production and revenue",
+  "Greenchoice benchmark": "Benchmark and day-ahead",
+  "Imbalance settlement cash flow": "Imbalance",
+  "Below-strike revenue": "Strike exposure",
+};
 
 function monthlyRowClass(row) {
   const kpi = row?.KPI || "";
@@ -19,6 +25,7 @@ function monthlyRowClass(row) {
 
   if (MONTHLY_GROUP_STARTS.has(kpi)) classes.push("monthly-group-start");
   if (kpi.includes("capture price")) classes.push("monthly-derived-row");
+  if (["Delivered volume", "Total revenue"].includes(kpi)) classes.push("monthly-primary-row");
 
   return classes.join(" ");
 }
@@ -62,11 +69,14 @@ export function renderMonthly(monthly) {
   const options = {
     tableClass: "monthly-kpi-table",
     rowClassName: monthlyRowClass,
+    groupLabel: (row) => MONTHLY_GROUPS[row.KPI],
+    label: "Monthly production and commercial results; latest months first",
   };
   if (rows.length) {
-    options.columns = monthlyColumns(rows[0]).map(({ key }) => ({
-      key,
-      label: partialLabels.has(key) ? `${key} (partial)` : key,
+    options.columns = monthlyColumns(rows[0]).map((column) => ({
+      ...column,
+      label: partialLabels.has(column.key) ? `${column.key} (partial)` : column.key,
+      className: partialLabels.has(column.key) ? "partial-month" : column.className,
     }));
   }
 
@@ -74,7 +84,7 @@ export function renderMonthly(monthly) {
   renderTable("monthly-table", rows, options);
   renderPartialNote(partialInfos, Object.keys(projection).length > 0);
   renderMonthlyCharts(monthly, partialMonths, projection);
-  renderScadaMonthly(monthly?.scada);
+  renderScadaMonthly(monthly?.scada, partialLabels);
   renderDownloads("monthly-downloads", [
     { label: "KPI overview", path: "/api/downloads/monthly-kpi-overview" },
     { label: "Numeric export", path: "/api/downloads/monthly-numeric" },

@@ -1,12 +1,15 @@
 import { getElement } from "../dom.js";
 import { escapeHtml, formatCell } from "../formatters.js";
+import { monthKey } from "../monthNavigation.js";
+import { metricHelpButton } from "../metricHelp.js";
 
 export function monthlyColumns(row = {}) {
   const keys = Object.keys(row);
   const totals = new Set(["YTD", "YTD total", "Period total"]);
   return [keys[0], ...keys.slice(1).filter((key) => totals.has(key)),
     ...keys.slice(1).filter((key) => !totals.has(key)).reverse()]
-    .filter(Boolean).map((key) => ({ key, label: key }));
+    .filter(Boolean).map((key, index) => ({ key, label: key,
+      sticky: index === 0, month: monthKey(key), className: totals.has(key) ? "period-total" : "" }));
 }
 
 function renderStructuredCell(content) {
@@ -51,6 +54,8 @@ export function renderTable(targetId, rows, options = {}) {
         render: col.render,
         extra: Boolean(col.render),
         sticky: Boolean(col.sticky),
+        className: col.className || "",
+        month: col.month,
       }))
     : [
         ...Object.keys(rows[0])
@@ -63,15 +68,17 @@ export function renderTable(targetId, rows, options = {}) {
           extra: true,
         })),
       ];
+  const cellClass = (col) => [col.sticky ? "sticky-col" : "", col.className || ""].filter(Boolean).join(" ");
   target.innerHTML = `
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="${escapeHtml(options.label || "Data table; scroll to see more columns")}">
       <table${tableClass ? ` class="${escapeHtml(tableClass)}"` : ""}>
-        <thead><tr>${allColumns.map((col) => `<th${col.sticky ? ` class="sticky-col"` : ""}>${escapeHtml(col.label)}</th>`).join("")}</tr></thead>
+        <thead><tr>${allColumns.map((col) => `<th scope="col" class="${escapeHtml(cellClass(col))}">${col.month ? `<button type="button" class="month-link" data-open-month="${escapeHtml(col.month)}" aria-label="Open ${escapeHtml(col.label)} overview">${escapeHtml(col.label)} <span aria-hidden="true">↗</span></button>` : escapeHtml(col.label)}</th>`).join("")}</tr></thead>
         <tbody>
           ${rows
             .map(
               (row) => `
-            <tr${rowClassName(row) ? ` class="${escapeHtml(rowClassName(row))}"` : ""}>${allColumns.map((col) => `<td${col.sticky ? ` class="sticky-col"` : ""}>${col.extra ? col.render(row) : renderCellContent ? renderStructuredCell(renderCellContent(row, col.key)) : renderCell(row, col.key)}</td>`).join("")}</tr>
+            ${options.groupLabel?.(row) ? `<tr class="table-group-heading"><th scope="rowgroup" colspan="${allColumns.length}">${escapeHtml(options.groupLabel(row))}</th></tr>` : ""}
+            <tr${rowClassName(row) ? ` class="${escapeHtml(rowClassName(row))}"` : ""}>${allColumns.map((col, index) => `<td class="${escapeHtml(cellClass(col))}">${col.extra ? col.render(row) : renderCellContent ? renderStructuredCell(renderCellContent(row, col.key)) : renderCell(row, col.key)}${index === 0 && tableClass.includes("monthly-kpi-table") ? metricHelpButton(row[col.key]) : ""}</td>`).join("")}</tr>
           `,
             )
             .join("")}

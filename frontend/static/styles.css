@@ -35,7 +35,7 @@ select {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -688,7 +688,7 @@ th.sticky-col {
 
 .monthly-kpi-table td:first-child {
   color: var(--navy);
-  font-weight: 850;
+  font-weight: 400;
 }
 
 .monthly-kpi-table tr.monthly-group-start td {
@@ -930,3 +930,104 @@ th.sticky-col {
     padding: 12px 10px 10px;
   }
 }
+/* Page navigation and contextual controls retain the original dashboard palette. */
+.sidebar-nav { display: grid; gap: 8px; }
+.sidebar-nav .tab-button { text-align: left; color: #fff; font-weight: 500; border: 0; border-left: 3px solid transparent; border-radius: 6px; padding: 13px 12px; }
+.sidebar-nav .tab-button.active { background: rgba(255,255,255,.12); border-left-color: var(--green); }
+.sidebar-nav .tab-button:hover { background: rgba(255,255,255,.08); }
+.sidebar-note { color: #c4daf4; font-size: 12px; line-height: 1.7; margin-top: 32px; }
+.page-header h2 { font-weight: 500; }
+.page-header { flex-wrap: wrap; }
+.page-header > div:first-child { flex: 1 0 260px; }
+.header-meta { flex: 1 1 540px; }
+.main-surface { padding: 30px 32px 48px; }
+.page-controls, .selected-date-controls, .assumption-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.page-controls { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+.page-controls label, .assumption-controls label, .page-settings label, .chart-sync-controls label, #anomalies label { font-size: 12px; font-weight: 500; gap: 6px; }
+.main-surface select, .main-surface input:not([type=checkbox]) { min-height: 38px; min-width: 0; max-width: 100%; padding: 8px 10px; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.main-surface .primary-button { min-height: 38px; padding: 8px 18px; font-weight: 600; }
+.page-controls > .primary-button { margin-left: auto; }
+.selected-date-controls[hidden] { display: none; }
+.reporting-scope { margin-bottom: 22px; }
+.disclosure .reporting-scope { margin-bottom: 0; border: 0; padding: 0; }
+.brand-block h1 { font-size: 24px; font-weight: 500; }
+.data-availability strong { font-weight: 600; }
+.data-availability span { font-weight: 500; }
+.status-pill { font-weight: 400; font-size: 12px; }
+.scope-strip strong, .scope-strip span { font-weight: 500; }
+.assumption-chip strong, .assumption-chip span { font-weight: 500; }
+.completeness-strip { margin-bottom: 14px; }
+.analysis-tab { background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; padding: 12px 14px; font-weight: 500; }
+.analysis-tab.active { border-bottom-color: var(--green); color: var(--blue-dark); }
+.analysis-tabs { margin-bottom: 0; }
+.analysis-panel { display: none; min-width: 0; }
+.analysis-panel.active { display: grid; gap: 28px; grid-template-columns: minmax(0,1fr); }
+.disclosure { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+.disclosure > summary { cursor: pointer; color: var(--blue-dark); font-weight: 500; }
+.disclosure[open] > summary { margin-bottom: 18px; }
+.disclosure .narrative-list { padding-top: 0; padding-bottom: 0; }
+.monthly-charts > .chart-grid { margin-bottom: 22px; }
+.text-button { border: 0; background: transparent; color: var(--blue-dark); text-align: left; padding: 8px 0; cursor: pointer; }
+.overview-charts .chart-frame { min-height: 330px; }
+#kpis .kpi-card:nth-child(-n+2) { border-bottom: 3px solid var(--green); }
+#kpis .kpi-label { font-weight: 500; }
+#kpis .kpi-value { font-size: 25px; }
+#additional-kpis .kpi-label { font-weight: 500; }
+.monthly-kpi-table th, .monthly-kpi-table td { padding: 10px 14px; font-variant-numeric: tabular-nums; }
+.monthly-kpi-table td:not(:first-child), .monthly-kpi-table thead th:not(:first-child) { text-align: right; }
+.monthly-kpi-table .period-total { background: #edf5fd; }
+.monthly-kpi-table .partial-month { background: #fff9ec; }
+.monthly-kpi-table .monthly-primary-row td { font-weight: 600; }
+.monthly-kpi-table .table-group-heading th { text-align: left; background: #eaf1f8; padding: 9px 14px; text-transform: none; font-weight: 500; }
+.monthly-kpi-table .table-cell-primary { font-weight: 400; }
+.monthly-kpi-table .table-cell-secondary { font-weight: 400; }
+.monthly-kpi-table .sticky-col { box-shadow: 1px 0 0 var(--line); }
+.table-wrap:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+#monthly .table-description, #monthly .partial-note { font-weight: 400; }
+.page-settings { display: flex; justify-content: flex-end; }
+.assumption-controls label { flex: 1 1 180px; }
+@media (max-width: 1200px) {
+  .page-header { align-items: flex-start; flex-direction: column; }
+  .page-header > div:first-child, .header-meta { flex: none; }
+  .header-meta { justify-content: flex-start; }
+  .section-header { flex-wrap: wrap; }
+}
+@media (max-width: 1050px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { padding: 18px 22px; }
+  .brand-block { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; padding-bottom: 12px; }
+  .brand-logo { width: 140px; margin: 0; }
+  .brand-eyebrow, .sidebar-note { display: none; }
+  .brand-block h1 { font-size: 20px; font-weight: 500; }
+  .sidebar-nav { display: flex; flex-wrap: wrap; }
+  .sidebar-nav .tab-button { padding: 10px; }
+  .main-surface { padding: 24px 22px; }
+}
+@media (max-width: 600px) {
+  .main-surface { padding: 20px 14px; }
+  .page-controls > label, .selected-date-controls, .selected-date-controls label { flex: 1 1 100%; }
+  .page-controls select, .page-controls input { width: 100%; }
+  .page-controls > .primary-button { width: 100%; }
+  .header-meta { gap: 7px; }
+  .data-availability { flex-wrap: wrap; }
+  .status-pill { white-space: normal; }
+  .chart-sync-controls { justify-content: flex-start; }
+  .monthly-kpi-table td:first-child, .monthly-kpi-table th:first-child { min-width: 170px; max-width: 190px; white-space: normal; }
+}
+/* Small help and navigation affordances use the existing palette and type scale. */
+.month-link { color: inherit; background: none; border: 0; padding: 0; font: inherit; text-transform: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: #b6cbe3; text-underline-offset: 4px; }
+.month-link:hover { color: var(--blue); text-decoration-color: currentColor; }
+.metric-help { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 4px; padding: 0; border: 1px solid #b9c9dc; border-radius: 50%; color: var(--muted); background: transparent; font-size: 11px; font-weight: 400; vertical-align: middle; cursor: pointer; }
+.metric-help:hover { color: var(--blue-dark); border-color: var(--blue); }
+#metric-help-dialog { width: min(520px, calc(100vw - 40px)); box-sizing: border-box; padding: 24px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+#metric-help-dialog::backdrop { background: rgba(20,48,77,.25); }
+#metric-help-dialog h3 { font-weight: 500; }
+#metric-help-dialog p { line-height: 1.7; }
+#close-metric-help { color: var(--blue-dark); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 18px; cursor: pointer; }
+.refresh-feedback { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 10px 14px; margin: -4px 0 20px; border-left: 3px solid var(--line); color: var(--muted); font-size: 12px; background: rgba(255,255,255,.65); }
+.refresh-feedback[data-state="loading"] { border-left-color: var(--blue); }
+.refresh-feedback[data-state="dirty"], .refresh-feedback[data-state="warning"], .refresh-feedback[data-state="error"] { border-left-color: var(--warning); background: #fffaf2; color: var(--text); }
+.refresh-feedback .text-button { padding: 0; font-size: inherit; text-decoration: underline; }
+.results-stale { opacity: .48; }
+button:disabled { cursor: wait; opacity: .65; }
+#page-title:focus { outline: none; }

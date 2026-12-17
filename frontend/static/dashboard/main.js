@@ -8,6 +8,7 @@ import {
   readControls,
   setupTabs,
   switchTab,
+  switchAnalysisTab,
   updateDateBounds,
   updateQuickPeriodMonths,
   updateTimestampOptions,
@@ -39,8 +40,12 @@ import { showChartEmpty } from "./charts/layout.js";
 import { renderLineChart } from "./charts/lineChart.js";
 import { renderAllTimeseries } from "./charts/timeseriesRouter.js";
 import { renderWaterfall } from "./charts/waterfallChart.js";
+import { renderOverviewCharts } from "./charts/overviewCharts.js";
+import { bindMetricHelp } from "./metricHelp.js";
+import { setRefreshState } from "./refreshState.js";
 
 let initialized = false;
+let catalogReady = false;
 let refreshToken = 0;
 let activeRefreshController = null;
 let lastTimeseriesResults = [];
@@ -74,8 +79,13 @@ function isCurrentRefresh(token) {
 }
 
 async function loadDashboardData(signal) {
-  const payload = await apiGet("/api/dashboard", {}, { signal });
-  return payload.sections;
+  const [dashboard, ...overview] = await Promise.allSettled([
+    apiGet("/api/dashboard", {}, { signal }),
+    apiGet("/api/timeseries", { chart_group: "Volumes", resampling_rule: "D" }, { signal }),
+    apiGet("/api/timeseries", { chart_group: "Revenue components", resampling_rule: "D" }, { signal }),
+  ]);
+  if (dashboard.status === "rejected") throw dashboard.reason;
+  return { ...dashboard.value.sections, overview };
 }
 
 function resultValue(result) {
@@ -101,7 +111,7 @@ function countOptionalFailures(results) {
     (result) => result.status === "rejected",
   ).length;
 
-  return coreFailures + timeseriesFailures;
+  return coreFailures + timeseriesFailures + (results.overview || []).filter((item) => item.status === "rejected").length;
 }
 
 function renderSummary(summary) {
@@ -235,7 +245,8 @@ function inspectAnomalyEvent(event) {
   updateState({
     activeInspection: { start, end, type, zoomStart, zoomEnd },
   });
-  switchTab("selected-period");
+  switchTab("analysis");
+  switchAnalysisTab("analysis-charts");
   setStatus(`Inspecting ${type || "anomaly event"}`);
   renderInspectionStrip();
   renderSynchronizedTimeseries(lastTimeseriesResults, {
@@ -253,20 +264,24 @@ export async function refreshDashboard() {
   const refresh = beginRefresh();
 
   clearError();
-  setStatus("Loading");
-  renderDataAvailability(null, "Loading...");
-  renderScadaDataAvailability(null, "Loading...");
-  getElement("reporting-coverage").textContent = "Loading reporting period coverage…";
-  applyQuickPeriod();
-  readControls();
+  setRefreshState("loading");
 
   try {
+    if (!catalogReady) {
+      const datasetPayload = await loadDatasets({ signal: refresh.signal });
+      if (!isCurrentRefresh(refresh.token)) return;
+      populateDatasetOptions(datasetPayload);
+      updateQuickPeriodMonths(datasetPayload.default_context);
+      catalogReady = true;
+    }
+    applyQuickPeriod();
+    const requested = readControls();
     const results = await loadDashboardData(refresh.signal);
 
     if (!isCurrentRefresh(refresh.token)) return;
 
     if (results.summary.status === "rejected") {
-      throw results.summary.reason;
+      throw new Error(resultMessage("Could not load summary", results.summary));
     }
 
     const summary = resultValue(results.summary);
@@ -286,6 +301,7 @@ export async function refreshDashboard() {
     }
 
     renderSummary(summary);
+    renderOverviewCharts(results.overview);
     renderRevenueBridge(results.revenueBridge);
     renderStrikeExposure(results.strike);
     if (results.scada.status === "fulfilled") {
@@ -317,16 +333,14 @@ export async function refreshDashboard() {
     renderQuality(results.quality);
 
     const optionalFailures = countOptionalFailures(results);
-    setStatus(
-      optionalFailures
-        ? `Loaded ${summary.dataset} with warnings`
-        : `Loaded ${summary.dataset}`,
-    );
+    setRefreshState(optionalFailures ? "warning" : "ready", {
+      scope: `${requested.start_date} to ${requested.end_date}`,
+      failures: optionalFailures,
+    });
   } catch (error) {
     if (isAbortError(error) || !isCurrentRefresh(refresh.token)) return;
 
-    setStatus("Error");
-    getElement("reporting-coverage").textContent = "Reporting period coverage unavailable.";
+    setRefreshState("error");
     showError(error.message || String(error));
   }
 }
@@ -336,27 +350,26 @@ export async function init() {
   initialized = true;
 
   bindElements();
+  bindMetricHelp();
   setupTabs();
   bindZoomSyncToggle();
   document.addEventListener("inspect-anomaly-event", inspectAnomalyEvent);
-  bindControlEvents({ onRefresh: refreshDashboard });
+  bindControlEvents({ onRefresh: refreshDashboard, onDirty: () => {
+    activeRefreshController?.abort();
+    refreshToken += 1;
+    clearError();
+    setRefreshState("dirty");
+  } });
+  getElement("retry-refresh").addEventListener("click", () => {
+    if (getElement("controls").reportValidity()) refreshDashboard();
+  });
 
   // Best-effort: surface the signed-in user (Azure Easy Auth). Never blocks the dashboard.
   apiGet("/api/me")
     .then((me) => renderUserBadge(me))
     .catch(() => {});
 
-  try {
-    setStatus("Loading datasets");
-    const datasetPayload = await loadDatasets();
-    populateDatasetOptions(datasetPayload);
-    updateQuickPeriodMonths(datasetPayload.default_context);
-
-    await refreshDashboard();
-  } catch (error) {
-    setStatus("Error");
-    showError(error.message || String(error));
-  }
+  await refreshDashboard();
 }
 
 init();

@@ -57,5 +57,10 @@ export function resizeChartsIn(container) {
   if (!window.Plotly?.Plots?.resize || !container) return;
   container
     .querySelectorAll(".js-plotly-plot")
-    .forEach((element) => window.Plotly.Plots.resize(element));
+    .forEach((element) => {
+      // Nested analysis tabs and collapsed monthly charts can still be hidden.
+      if (element.getClientRects().length && element.clientWidth && element.clientHeight) {
+        window.Plotly.Plots.resize(element);
+      }
+    });
 }

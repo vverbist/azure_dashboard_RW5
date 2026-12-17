@@ -1,354 +1,466 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RW5 Revenue Dashboard</title>
-    <link rel="icon" href="/assets/rotor.ico" sizes="any" />
-    <link rel="stylesheet" href="/static/fonts/montserrat-v31.css" />
-    <link rel="stylesheet" href="/static/styles.css?v=20261203a" />
-    <script src="/static/vendor/plotly-strict-2.35.2.min.js?v=20260729a"></script>
-  </head>
-  <body>
-    <div class="app-shell">
-      <aside class="sidebar">
-        <div class="brand-block">
-          <img
-            class="brand-logo"
-            src="/assets/onensys_logo.jpg"
-            alt="Onensys onsite energy systems logo"
-          />
-          <div class="brand-eyebrow">Onsite energy systems</div>
-          <h1>RW5 Revenue</h1>
-        </div>
-
-        <form id="controls" class="control-stack">
-          <fieldset class="control-group">
-            <legend>Reporting period</legend>
-            <select id="dataset" hidden aria-label="Source file"></select>
-            <label>
-              Period
-              <select id="reporting_period"></select>
-            </label>
-
-            <label>
-              Timezone
-              <select id="timestamp_col">
-                <option value="timestamp_Ams">Amsterdam time</option>
-                <option value="timestamp">UTC</option>
-              </select>
-            </label>
-          </fieldset>
-
-          <fieldset class="control-group">
-            <legend>Selected period</legend>
-            <label>
-              Quick period
-              <select id="quick_period">
-                <option value="Current month" selected>Current month (to date)</option>
-                <option value="All data">Entire reporting period</option>
-                <option value="Last full month">Last full month</option>
-                <option value="Custom range">Custom range</option>
-              </select>
-            </label>
-
-            <div class="date-grid">
-              <label>
-                Start date
-                <input id="start_date" type="date" />
-              </label>
-              <label>
-                End date
-                <input id="end_date" type="date" />
-              </label>
-            </div>
-
-            <label>
-              Resampling
-              <select id="resampling_rule">
-                <option value="Original">Original</option>
-                <option value="15min">15 minutes</option>
-                <option value="h">Hourly</option>
-                <option value="D">Daily</option>
-                <option value="W">Weekly</option>
-                <option value="ME">Monthly</option>
-                <option value="YE">Yearly</option>
-              </select>
-            </label>
-
-            <label>
-              Anomaly rows
-              <input
-                id="row_count"
-                type="number"
-                min="1"
-                max="100"
-                step="1"
-                value="10"
-              />
-            </label>
-          </fieldset>
-
-          <fieldset class="control-group assumption-group">
-            <legend>Greenchoice assumptions</legend>
-            <label>
-              Afslag (%)
-              <input
-                id="greenchoice_afslag_percentage"
-                type="number"
-                min="0"
-                max="100"
-                step="0.5"
-                value="17"
-              />
-            </label>
-
-            <label>
-              Afslag floor (EUR/MWh)
-              <input
-                id="greenchoice_afslag_floor"
-                type="number"
-                step="0.5"
-                value="10"
-              />
-            </label>
-
-            <label>
-              GvO value (EUR/MWh)
-              <input id="gvo_value" type="number" step="0.1" value="0" />
-            </label>
-          </fieldset>
-
-          <fieldset class="control-group assumption-group strike-group">
-            <legend>Strike-price assumption</legend>
-            <label>
-              Strike price (EUR/MWh)
-              <input id="strike_price" type="number" step="1" value="0" />
-            </label>
-          </fieldset>
-
-          <button class="primary-button" type="submit">
-            Refresh dashboard
-          </button>
-        </form>
-      </aside>
-
-      <main class="main-surface">
-        <header class="page-header">
-          <div>
-            <div class="page-eyebrow">
-              Revenue, imbalance, and capture diagnostics
-            </div>
-            <h2>RW5 Revenue Dashboard</h2>
-          </div>
-          <div class="header-meta">
-            <div
-              id="data-available-through"
-              class="data-availability"
-              aria-live="polite"
-            >
-              <span>Data available through</span>
-              <strong>Loading...</strong>
-            </div>
-            <div
-              id="scada-data-available-through"
-              class="data-availability"
-              aria-live="polite"
-            >
-              <span>SCADA available through</span>
-              <strong>Loading...</strong>
-            </div>
-            <div id="status" class="status-pill">Loading</div>
-            <div id="user-badge" class="user-badge" hidden></div>
-          </div>
-        </header>
-
-        <div
-          id="completeness-strip"
-          class="completeness-strip"
-          role="status"
-          aria-live="polite"
-          hidden
-        ></div>
-
-        <div id="reporting-coverage" class="scope-strip" role="status" aria-live="polite"></div>
-
-        <nav class="tabs" aria-label="Dashboard sections">
-          <button class="tab-button active" data-tab="monthly">
-            Monthly overview
-          </button>
-          <button class="tab-button" data-tab="selected-period">
-            Selected period
-          </button>
-          <button class="tab-button" data-tab="anomalies">Anomalies</button>
-          <button class="tab-button" data-tab="quality">Data quality</button>
-        </nav>
-
-        <section id="monthly" class="tab-panel active">
-          <div class="scope-strip">
-            <strong>Reporting-period view</strong>
-            <span
-              >Monthly overview covers the reporting period. Quick month filters
-              apply to the Selected period, Anomalies and Data quality tabs.</span
-            >
-          </div>
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Monthly KPI overview</h3>
-              <div class="download-row" id="monthly-downloads"></div>
-            </div>
-            <div id="monthly-table"></div>
-            <p id="monthly-partial-note" class="partial-note" hidden></p>
-          </section>
-          <div class="chart-grid">
-            <div id="monthly-chart-1" class="chart-frame"></div>
-            <div id="monthly-chart-2" class="chart-frame"></div>
-            <div id="monthly-chart-3" class="chart-frame"></div>
-          </div>
-          <section class="content-section">
-            <div class="section-header">
-              <div>
-                <h3>SCADA energy and losses</h3>
-                <p class="table-description">
-                  Energy disposition is calculated on valid SCADA intervals;
-                  frozen periods are excluded and reported as coverage.
-                </p>
-              </div>
-              <div class="download-row" id="scada-monthly-downloads"></div>
-            </div>
-            <div id="scada-monthly-table"></div>
-            <div id="scada-monthly-chart" class="chart-frame large"></div>
-          </section>
-        </section>
-
-        <section id="selected-period" class="tab-panel">
-          <div class="scope-strip">
-            <strong>Selected-period view</strong>
-            <span id="selected-period-scope"
-              >Uses the sidebar date range, Greenchoice assumptions, strike
-              price, and resampling choice.</span
-            >
-          </div>
-          <div id="assumption-strip" class="assumption-strip"></div>
-          <div id="inspection-strip" class="inspection-strip" hidden></div>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Executive summary</h3>
-              <div class="download-row" id="summary-downloads"></div>
-            </div>
-            <div class="kpi-grid" id="kpis"></div>
-            <ul id="narrative" class="narrative-list"></ul>
-          </section>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Commercial breakdown</h3>
-            </div>
-            <div id="commercial-table"></div>
-          </section>
-
-          <section class="content-section">
-            <div class="section-header">
-              <div>
-                <h3>SCADA energy summary</h3>
-                <p class="table-description" id="scada-coverage-note">
-                  Loading SCADA coverage...
-                </p>
-              </div>
-            </div>
-            <div id="scada-period-table"></div>
-          </section>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Revenue bridge</h3>
-            </div>
-            <div id="revenue-bridge-chart" class="chart-frame"></div>
-          </section>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Strike-price exposure</h3>
-            </div>
-            <div class="split-grid">
-              <div id="strike-chart" class="chart-frame"></div>
-              <div id="strike-table"></div>
-            </div>
-          </section>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Time-series explorer</h3>
-              <div class="chart-sync-controls">
-                <label class="sync-zoom-toggle">
-                  <input type="checkbox" id="sync-chart-zoom" checked />
-                  Sync chart zoom
-                </label>
-                <label class="sync-zoom-toggle">
-                  <input type="checkbox" id="autoscale-y-on-zoom" checked />
-                  Auto-scale Y on X zoom
-                </label>
-              </div>
-            </div>
-            <div id="timeseries-plots" class="timeseries-grid"></div>
-            <div id="scada-envelope-chart" class="chart-frame large"></div>
-          </section>
-
-        </section>
-
-        <section id="anomalies" class="tab-panel">
-          <div class="scope-strip">
-            <strong>Selected-period anomaly view</strong>
-            <span
-              >Groups consecutive 15-minute anomalies into events and explains
-              the likely driver where the source data supports it.</span
-            >
-          </div>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Anomaly events</h3>
-              <div class="download-row" id="anomaly-downloads"></div>
-            </div>
-            <div id="anomaly-event-tables" class="stack"></div>
-          </section>
-
-          <section class="content-section">
-            <div class="section-header">
-              <h3>Period-level anomaly rows</h3>
-            </div>
-            <div id="anomaly-tables" class="stack"></div>
-          </section>
-        </section>
-
-        <section id="quality" class="tab-panel">
-          <div class="scope-strip">
-            <strong>Recognition and checks</strong>
-            <span
-              >Shows selected-period data quality, active assumptions, and
-              columns recognized by the shared Python logic.</span
-            >
-          </div>
-          <div class="split-grid">
-            <section class="content-section">
-              <h3>Data quality checks</h3>
-              <div id="quality-table"></div>
-            </section>
-            <section class="content-section">
-              <h3>Selected assumptions</h3>
-              <div id="assumptions-table"></div>
-            </section>
-          </div>
-          <section class="content-section">
-            <h3>Recognized columns</h3>
-            <div id="recognized-table"></div>
-          </section>
-        </section>
-      </main>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   RW5 Revenue Dashboard
+  </title>
+  <link href="/assets/rotor.ico" rel="icon" sizes="any"/>
+  <link href="/static/fonts/montserrat-v31.css" rel="stylesheet"/>
+  <link href="/static/styles.css?v=20261217a" rel="stylesheet"/>
+  <script src="/static/vendor/plotly-strict-2.35.2.min.js?v=20260729a">
+  </script>
+ </head>
+ <body>
+  <div class="app-shell">
+   <aside class="sidebar">
+    <div class="brand-block">
+     <img alt="Onensys onsite energy systems logo" class="brand-logo" src="/assets/onensys_logo.jpg"/>
+     <div class="brand-eyebrow">
+      Onsite energy systems
+     </div>
+     <h1>
+      RW5 Revenue
+     </h1>
     </div>
-
-    <div id="error-banner" class="error-banner" hidden></div>
-    <script type="module" src="/static/dashboard/main.js?v=20261209a"></script>
-  </body>
+    <nav aria-label="Dashboard sections" class="sidebar-nav">
+     <button aria-controls="selected-period" aria-current="page" class="tab-button active" data-tab="selected-period" type="button">
+      Overview
+     </button>
+     <button aria-controls="monthly" aria-current="false" class="tab-button" data-tab="monthly" type="button">
+      Monthly reporting
+     </button>
+     <button aria-controls="analysis" aria-current="false" class="tab-button" data-tab="analysis" type="button">
+      Analysis
+     </button>
+     <button aria-controls="quality" aria-current="false" class="tab-button" data-tab="quality" type="button">
+      Data quality
+     </button>
+    </nav>
+    <p class="sidebar-note">
+     Production, revenue and turbine diagnostics
+    </p>
+   </aside>
+   <main class="main-surface" data-page="selected-period">
+    <header class="page-header">
+     <div>
+      <div class="page-eyebrow">
+       RW5 Revenue Dashboard
+      </div>
+      <h2 id="page-title" tabindex="-1">
+       Overview
+      </h2>
+     </div>
+     <div class="header-meta">
+      <div aria-live="polite" class="data-availability" id="data-available-through">
+       <span>
+        Data available through
+       </span>
+       <strong>
+        Loading...
+       </strong>
+      </div>
+      <div aria-live="polite" class="data-availability" id="scada-data-available-through">
+       <span>
+        SCADA available through
+       </span>
+       <strong>
+        Loading...
+       </strong>
+      </div>
+      <div class="status-pill" id="status">
+       Loading
+      </div>
+      <div class="user-badge" hidden="" id="user-badge">
+      </div>
+     </div>
+    </header>
+    <form class="page-controls" id="controls">
+     <select aria-label="Source file" hidden="" id="dataset">
+     </select>
+     <label>
+      Reporting period
+      <select id="reporting_period">
+      </select>
+     </label>
+     <div class="selected-date-controls" id="selected-date-controls">
+      <label>
+       Quick period
+       <select id="quick_period">
+        <option selected="" value="Current month">
+         Current month (to date)
+        </option>
+        <option value="All data">
+         Entire reporting period
+        </option>
+        <option value="Last full month">
+         Last full month
+        </option>
+        <option value="Custom range">
+         Custom range
+        </option>
+       </select>
+      </label>
+      <label>
+       Start date
+       <input id="start_date" type="date"/>
+      </label>
+      <label>
+       End date
+       <input id="end_date" type="date"/>
+      </label>
+     </div>
+     <button class="primary-button" type="submit">
+      Refresh
+     </button>
+    </form>
+    <div id="refresh-feedback" class="refresh-feedback" data-state="loading">
+     <span id="refresh-message" role="status" aria-live="polite" aria-atomic="true">Loading dashboard…</span>
+     <button id="retry-refresh" class="text-button" type="button" hidden>Retry refresh</button>
+    </div>
+    <div aria-live="polite" class="completeness-strip" hidden="" id="completeness-strip" role="status">
+    </div>
+    <section class="tab-panel" id="monthly">
+     <div class="scope-strip">
+      <strong>
+       Reporting-period view
+      </strong>
+      <span>
+       Tables cover the full reporting period. Overview, Analysis and Data quality use the selected dates.
+      </span>
+     </div>
+     <details class="disclosure">
+      <summary>
+       Reporting-period coverage
+      </summary>
+      <div aria-live="polite" class="scope-strip reporting-scope" id="reporting-coverage" role="status">
+      </div>
+     </details>
+     <section class="content-section">
+      <div class="section-header">
+       <h3>
+        Production and commercial results
+       </h3>
+       <div class="download-row" id="monthly-downloads">
+       </div>
+      </div>
+      <p class="table-description">
+       Select a month header to open its overview. Period total first, then latest months; scroll horizontally for earlier months. Custom reports open only the dates within that month and update the custom reporting range.
+      </p>
+      <div id="monthly-table">
+      </div>
+      <p class="partial-note" hidden="" id="monthly-partial-note">
+      </p>
+     </section>
+     <section class="content-section">
+      <div class="section-header">
+       <div>
+        <h3>
+         SCADA energy and losses
+        </h3>
+        <p class="table-description">
+         Energy disposition is calculated on valid SCADA intervals;
+                  frozen periods are excluded and reported as coverage.
+        </p>
+       </div>
+       <div class="download-row" id="scada-monthly-downloads">
+       </div>
+      </div>
+      <div id="scada-monthly-table">
+      </div>
+     </section>
+     <details class="disclosure monthly-charts">
+      <summary>
+       Monthly charts
+      </summary>
+      <div class="chart-grid">
+       <div class="chart-frame" id="monthly-chart-1">
+       </div>
+       <div class="chart-frame" id="monthly-chart-2">
+       </div>
+       <div class="chart-frame" id="monthly-chart-3">
+       </div>
+      </div>
+      <div class="chart-frame large" id="scada-monthly-chart">
+      </div>
+     </details>
+    </section>
+    <section class="tab-panel active" id="selected-period">
+     <div class="scope-strip">
+      <strong>
+       Selected period
+      </strong>
+      <span id="selected-period-scope">
+       Uses the selected dates. Commercial assumptions are available under Analysis.
+      </span>
+     </div>
+     <section class="content-section">
+      <div class="section-header">
+       <h3>
+        Production and revenue
+       </h3>
+       <div class="download-row" id="summary-downloads">
+       </div>
+      </div>
+      <div class="kpi-grid" id="kpis">
+      </div>
+      <details class="disclosure">
+       <summary>
+        Period commentary
+       </summary>
+       <ul class="narrative-list" id="narrative">
+       </ul>
+      </details>
+     </section>
+     <div class="chart-grid two overview-charts">
+      <div class="chart-frame" id="overview-production-chart">
+      </div>
+      <div class="chart-frame" id="overview-revenue-chart">
+      </div>
+     </div>
+     <section class="content-section">
+      <div class="assumption-strip" id="assumption-strip">
+      </div>
+      <div class="section-header">
+       <h3>
+        Commercial breakdown
+       </h3>
+      </div>
+      <div id="commercial-table">
+      </div>
+     </section>
+     <details class="disclosure">
+      <summary>
+       Additional period metrics
+      </summary>
+      <div class="kpi-grid" id="additional-kpis">
+      </div>
+     </details>
+     <section class="content-section">
+      <div class="section-header">
+       <div>
+        <h3>
+         SCADA energy summary
+        </h3>
+        <p class="table-description" id="scada-coverage-note">
+         Loading SCADA coverage...
+        </p>
+       </div>
+      </div>
+      <div id="scada-period-table">
+      </div>
+     </section>
+     <button class="text-button" data-open-page="monthly" type="button">
+      Open monthly reporting →
+     </button>
+    </section>
+    <section class="tab-panel" id="analysis">
+     <nav aria-label="Analysis sections" class="tabs analysis-tabs">
+      <button aria-pressed="true" class="analysis-tab active" data-analysis-tab="analysis-charts" type="button">
+       Charts
+      </button>
+      <button aria-pressed="false" class="analysis-tab" data-analysis-tab="anomalies" type="button">
+       Anomalies
+      </button>
+      <button aria-pressed="false" class="analysis-tab" data-analysis-tab="analysis-assumptions" type="button">
+       Commercial assumptions
+      </button>
+     </nav>
+     <section class="analysis-panel active" id="analysis-charts">
+      <div class="inspection-strip" hidden="" id="inspection-strip">
+      </div>
+      <section class="content-section">
+       <div class="section-header">
+        <h3>
+         Time-series explorer
+        </h3>
+        <div class="chart-sync-controls">
+         <label>
+          Chart resolution
+          <select form="controls" id="resampling_rule">
+           <option value="Original">
+            Original
+           </option>
+           <option value="15min">
+            15 minutes
+           </option>
+           <option value="h">
+            Hourly
+           </option>
+           <option value="D">
+            Daily
+           </option>
+           <option value="W">
+            Weekly
+           </option>
+           <option value="ME">
+            Monthly
+           </option>
+           <option value="YE">
+            Yearly
+           </option>
+          </select>
+         </label>
+         <label class="sync-zoom-toggle">
+          <input checked="" id="sync-chart-zoom" type="checkbox"/>
+          Sync chart zoom
+         </label>
+         <label class="sync-zoom-toggle">
+          <input checked="" id="autoscale-y-on-zoom" type="checkbox"/>
+          Auto-scale Y on X zoom
+         </label>
+        </div>
+       </div>
+       <div class="timeseries-grid" id="timeseries-plots">
+       </div>
+       <div class="chart-frame large" id="scada-envelope-chart">
+       </div>
+      </section>
+      <section class="content-section">
+       <div class="section-header">
+        <h3>
+         Revenue bridge
+        </h3>
+       </div>
+       <div class="chart-frame" id="revenue-bridge-chart">
+       </div>
+      </section>
+      <section class="content-section">
+       <div class="section-header">
+        <h3>
+         Strike-price exposure
+        </h3>
+       </div>
+       <div class="split-grid">
+        <div class="chart-frame" id="strike-chart">
+        </div>
+        <div id="strike-table">
+        </div>
+       </div>
+      </section>
+     </section>
+     <section class="analysis-panel" id="analysis-assumptions">
+      <p class="table-description">
+       These assumptions apply to benchmark and strike-price results throughout the dashboard. Actual production and settlement calculations are unchanged.
+      </p>
+      <div class="assumption-controls">
+       <label>
+        Afslag (%)
+        <input form="controls" id="greenchoice_afslag_percentage" max="100" min="0" step="0.5" type="number" value="17"/>
+       </label>
+       <label>
+        Afslag floor (EUR/MWh)
+        <input form="controls" id="greenchoice_afslag_floor" step="0.5" type="number" value="10"/>
+       </label>
+       <label>
+        GvO value (EUR/MWh)
+        <input form="controls" id="gvo_value" step="0.1" type="number" value="0"/>
+       </label>
+       <label>
+        Strike price (EUR/MWh)
+        <input form="controls" id="strike_price" step="1" type="number" value="0"/>
+       </label>
+       <button class="primary-button" form="controls" type="submit">
+        Apply assumptions
+       </button>
+      </div>
+      <section class="content-section">
+       <h3>
+        Selected assumptions
+       </h3>
+       <div id="assumptions-table">
+       </div>
+      </section>
+     </section>
+     <section class="analysis-panel" id="anomalies">
+      <section class="content-section">
+       <div class="section-header">
+        <h3>
+         Anomaly events
+        </h3>
+        <label>
+         Anomaly rows
+         <input form="controls" id="row_count" max="100" min="1" step="1" type="number" value="10"/>
+        </label>
+        <div class="download-row" id="anomaly-downloads">
+        </div>
+       </div>
+       <div class="stack" id="anomaly-event-tables">
+       </div>
+      </section>
+      <section class="content-section">
+       <div class="section-header">
+        <h3>
+         Period-level anomaly rows
+        </h3>
+       </div>
+       <div class="stack" id="anomaly-tables">
+       </div>
+      </section>
+     </section>
+    </section>
+    <section class="tab-panel" id="quality">
+     <div class="page-settings">
+      <label>
+       Timezone
+       <select form="controls" id="timestamp_col">
+        <option value="timestamp_Ams">
+         Amsterdam time
+        </option>
+        <option value="timestamp">
+         UTC
+        </option>
+       </select>
+      </label>
+     </div>
+     <div class="scope-strip">
+      <strong>
+       Coverage and checks
+      </strong>
+      <span>
+       Source completeness, data checks and recognized columns for the selected dates.
+      </span>
+     </div>
+     <section class="content-section">
+      <h3>
+       Source completeness
+      </h3>
+      <p class="table-description">
+       Completeness within available records for the selected dates. SCADA excludes invalid intervals. Reporting-period coverage separately identifies absent dates.
+      </p>
+      <div id="source-completeness-table">
+      </div>
+     </section>
+     <div class="content-section">
+      <section class="content-section">
+       <h3>
+        Data quality checks
+       </h3>
+       <div id="quality-table">
+       </div>
+      </section>
+     </div>
+     <details class="disclosure">
+      <summary>
+       Technical details · recognized columns
+      </summary>
+      <section class="content-section">
+       <div id="recognized-table">
+       </div>
+      </section>
+     </details>
+    </section>
+   </main>
+  </div>
+  <div class="error-banner" hidden="" id="error-banner">
+  </div>
+  <dialog id="metric-help-dialog" aria-labelledby="metric-help-title" aria-describedby="metric-help-description">
+   <h3 id="metric-help-title"></h3>
+   <p id="metric-help-description"></p>
+   <button id="close-metric-help" type="button" autofocus>Close</button>
+  </dialog>
+  <script src="/static/dashboard/main.js?v=20261217a" type="module">
+  </script>
+ </body>
 </html>

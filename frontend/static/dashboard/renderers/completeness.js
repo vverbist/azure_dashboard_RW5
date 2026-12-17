@@ -1,5 +1,6 @@
 import { getElement } from "../dom.js";
 import { escapeHtml } from "../formatters.js";
+import { renderTable } from "./tables.js";
 
 function describeSource(source) {
   const bits = [];
@@ -23,6 +24,14 @@ function describeSource(source) {
 export function renderCompleteness(completeness) {
   const target = getElement("completeness-strip");
   const sources = completeness?.sources || [];
+  renderTable("source-completeness-table", sources.map((source) => ({
+    Source: source.label,
+    "Latest valid data": source.last_complete || "—",
+    "Source completeness": source.coverage_pct == null ? "—" : `${source.coverage_pct}%`,
+    "Missing / excluded intervals": source.missing_intervals,
+    Status: source.status,
+    "Affected dates": source.missing_dates?.join(", ") || "—",
+  })));
   const flagged = sources.filter((source) => source.status !== "complete");
 
   if (!flagged.length) {

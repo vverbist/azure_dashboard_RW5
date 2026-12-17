@@ -9,6 +9,7 @@ import {
 } from "./state.js";
 import { parseNumberInput } from "./validation.js";
 import { reportingOptions, reportingDates, lastFullMonth, currentMonth, currentCalendarYear } from "./reportingPeriods.js";
+import { monthRange } from "./monthNavigation.js";
 
 const NUMERIC_CONTROLS = {
   greenchoice_afslag_percentage: {},
@@ -260,6 +261,35 @@ export function setupTabs() {
       switchTab(button.dataset.tab);
     });
   });
+  document.querySelectorAll("[data-analysis-tab]").forEach((button) => {
+    button.addEventListener("click", () => switchAnalysisTab(button.dataset.analysisTab));
+  });
+  document.querySelectorAll("[data-open-page]").forEach((button) => {
+    button.addEventListener("click", () => switchTab(button.dataset.openPage));
+  });
+  document.querySelectorAll("details").forEach((details) => {
+    details.addEventListener("toggle", () => {
+      if (details.open) requestAnimationFrame(() => resizeChartsIn(details));
+    });
+  });
+  switchTab("selected-period");
+}
+
+export function switchAnalysisTab(tabId) {
+  document.querySelectorAll("[data-analysis-tab]").forEach((button) => {
+    const active = button.dataset.analysisTab === tabId;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll(".analysis-panel").forEach((panel) => {
+    panel.classList.toggle("active", panel.id === tabId);
+  });
+  requestAnimationFrame(() => resizeChartsIn(getElement(tabId)));
+}
+
+function updateControlVisibility() {
+  const monthly = document.querySelector(".main-surface").dataset.page === "monthly";
+  getElement("selected-date-controls").hidden = monthly && getElement("reporting_period").value !== "custom";
 }
 
 export function switchTab(tabId) {
@@ -275,15 +305,47 @@ export function switchTab(tabId) {
 
   if (button) button.classList.add("active");
   panel.classList.add("active");
+  document.querySelectorAll(".sidebar-nav .tab-button").forEach((item) => {
+    item.setAttribute("aria-current", item === button ? "page" : "false");
+  });
+  document.querySelector(".main-surface").dataset.page = tabId;
+  getElement("page-title").textContent = button?.textContent.trim() || "Overview";
+  updateControlVisibility();
 
   // The panel was display:none until now; resize its charts once layout settles so they
   // fill the newly-visible width instead of staying at their hidden (near-zero) size.
   requestAnimationFrame(() => resizeChartsIn(panel));
 }
 
-export function bindControlEvents({ onRefresh }) {
+export function bindControlEvents({ onRefresh, onDirty = () => {} }) {
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-open-month]");
+    if (!button) return;
+    const state = readControls();
+    const key = button.dataset.openMonth;
+    const dates = monthRange(key, state.fullBounds);
+    if (!dates) return;
+    updateState({ activeInspection: null });
+    if (state.reporting_period === "custom") {
+      // Custom reporting already uses the date controls as its bounds.
+      writeControl("quick_period", "Custom range");
+      writeControl("start_date", dates.start);
+      writeControl("end_date", dates.end);
+    } else {
+      writeControl("quick_period", `month:${key}`);
+      applyQuickPeriod();
+    }
+    switchTab("selected-period");
+    getElement("page-title").scrollIntoView({ block: "start" });
+    getElement("page-title").focus({ preventScroll: true });
+    onRefresh();
+  });
+  ["start_date", "end_date", "greenchoice_afslag_percentage", "greenchoice_afslag_floor", "gvo_value", "strike_price"].forEach((id) => {
+    getElement(id).addEventListener("input", onDirty);
+  });
   getElement("reporting_period").addEventListener("change", () => {
     applyReportingPeriod();
+    updateControlVisibility();
     onRefresh();
   });
   getElement("controls").addEventListener("submit", (event) => {
@@ -292,11 +354,14 @@ export function bindControlEvents({ onRefresh }) {
   });
 
   getElement("quick_period").addEventListener("change", () => {
+    updateState({ activeInspection: null });
     applyQuickPeriod();
     onRefresh();
   });
 
   getElement("timestamp_col").addEventListener("change", onRefresh);
+  getElement("resampling_rule").addEventListener("change", onRefresh);
+  getElement("row_count").addEventListener("change", onRefresh);
 
   getElement("start_date").addEventListener("change", () => {
     writeControl("reporting_period", "custom");
